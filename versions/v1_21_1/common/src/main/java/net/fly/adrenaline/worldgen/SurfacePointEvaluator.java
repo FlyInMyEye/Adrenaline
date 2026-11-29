@@ -31,6 +31,7 @@ import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.SurfaceSystem;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
@@ -258,9 +259,9 @@ public final class SurfacePointEvaluator {
             || SurfacePipelineCompatibility.hasForeignHooks(system.getClass())
             || SurfacePipelineCompatibility.hasForeignHooks(SurfaceRulesContextFactory.contextType())
             || SurfacePipelineCompatibility.hasBlockStorageHooks(chunk.getClass())
-            || SurfacePipelineCompatibility.hasForeignHooks(LevelChunkSection.class)
-            || SurfacePipelineCompatibility.hasForeignHooks(PalettedContainer.class)
-            || SurfacePipelineCompatibility.hasForeignHooks(net.minecraft.world.level.levelgen.Heightmap.class)) {
+            || SurfacePipelineCompatibility.hasBlockStorageHooks(LevelChunkSection.class)
+            || SurfacePipelineCompatibility.hasBlockStorageHooks(PalettedContainer.class)
+            || SurfacePipelineCompatibility.hasBlockStorageHooks(Heightmap.class)) {
             return liveColumn(original, chunk, position, cache);
         }
         for (LevelChunkSection section : chunk.getSections()) {
