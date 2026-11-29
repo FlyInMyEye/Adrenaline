@@ -3,7 +3,6 @@ plugins {
     id 'idea'
     id 'maven-publish'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
 }
 
 ext.minecraftVersion = '1.21.1'
@@ -28,14 +27,13 @@ sourceSets.main.output.resourcesDir = sourceSets.main.java.destinationDirectory.
 
 minecraft {
     mappings channel: mapping_channel, version: mapping_version
+    reobf = false
     copyIdeResources = true
     runs {
         configureEach {
             workingDirectory project.file('run')
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             mods {
                 "adrenaline" {
                     source sourceSets.main
@@ -67,7 +65,7 @@ dependencies {
     }
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf('maven.modrinth:flys-config-lib:wO2v4USw')
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly 'org.spongepowered:mixin:0.8.5'
 }
 
 jar {
@@ -84,11 +82,6 @@ jar {
         )
     }
 }
-def reobfJarTask = tasks.findByName('reobfJar')
-if (reobfJarTask != null) {
-    jar.finalizedBy(reobfJarTask)
-}
-
 tasks.named('processResources', ProcessResources).configure {
     def replaceProperties = modProperties + [
         minecraft_version: '1.21.1',
@@ -97,23 +90,10 @@ tasks.named('processResources', ProcessResources).configure {
         forge_version_range: '[52,)',
         loader_version_range: '[52,)'
     ]
-    inputs.property('mixinRefmap', "${modId}.refmap.json")
-    doLast {
-        def configFile = new File(destinationDir, "${modId}.mixins.json")
-        def config = new groovy.json.JsonSlurper().parse(configFile)
-        config.refmap = "${modId}.refmap.json".toString()
-        configFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config)) + '\n'
-    }
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'mcmod.info', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
     }
-}
-
-mixin {
-    add sourceSets.main, "${modId}.refmap.json"
-    config "${modId}.mixins.json"
-    config "${modId}.forge.mixins.json"
 }
 
 tasks.named('jar', Jar).configure {
@@ -126,10 +106,6 @@ tasks.named('jarJar', Jar).configure {
     destinationDirectory.set(layout.buildDirectory.dir('libs'))
 }
 
-reobf {
-    jarJar {}
-}
-
-tasks.named('jarJar') {
-    finalizedBy 'reobfJarJar'
+tasks.named('assemble') {
+    dependsOn tasks.named('jarJar')
 }
