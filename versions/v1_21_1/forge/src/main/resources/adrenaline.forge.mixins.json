@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "net.fly.adrenaline.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "compat.MixinConcurrentLazy"
+  ],
   "client": [
     "MixinForgeLoadingOverlay"
   ],
