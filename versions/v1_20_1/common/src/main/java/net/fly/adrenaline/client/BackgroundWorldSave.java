@@ -17,9 +17,16 @@ public final class BackgroundWorldSave {
     private BackgroundWorldSave() {
     }
 
+    public static void track(IntegratedServer trackedServer) {
+        if (trackedServer == null) {
+            return;
+        }
+        server = trackedServer;
+        worldPath = trackedServer.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+    }
+
     public static void detach(IntegratedServer detachedServer) {
-        server = detachedServer;
-        worldPath = detachedServer.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+        track(detachedServer);
         detachedServer.execute(() -> detachedServer.halt(false));
     }
 

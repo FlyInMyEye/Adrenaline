@@ -35,7 +35,10 @@ public class MixinMinecraft {
 
     @WrapMethod(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V")
     private void adrenaline$finishPreparationBeforeDisconnect(Screen screen, boolean transferring, Operation<Void> original) {
-        WorldCreationContextWaiter.runWorldTransition((Minecraft) (Object) this, () -> original.call(screen, transferring));
+        WorldCreationContextWaiter.runWorldTransition((Minecraft) (Object) this, () -> {
+            BackgroundWorldSave.track(this.singleplayerServer);
+            original.call(screen, transferring);
+        });
     }
 
     @Inject(method = "doWorldLoad", at = @At("HEAD"))
@@ -57,7 +60,6 @@ public class MixinMinecraft {
         } else {
             WorldgenChunkPreview.end();
         }
-        ChunkJobScheduler.get().resume();
         EarlyWorldEntry.reset();
         WorldLoadCancellation.reset(storageAccess.getLevelId(), newWorld);
     }
@@ -84,10 +86,12 @@ public class MixinMinecraft {
     }
 
     @Redirect(method = "doWorldLoad", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnect()V"))
-    private void adrenaline$preserveScreenDuringBenchmark(Minecraft minecraft) {
+    private void adrenaline$finishPreviousWorldBeforeLoading(Minecraft minecraft) {
         if (!BuildConfig.DEBUG || !WorldgenBenchmark.isBenchmarkCall()) {
             minecraft.disconnect();
         }
+        BackgroundWorldSave.awaitCompletion();
+        ChunkJobScheduler.get().resume();
     }
 
     @Inject(method = "doWorldLoad", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/atomic/AtomicReference;get()Ljava/lang/Object;", ordinal = 0), cancellable = true)
