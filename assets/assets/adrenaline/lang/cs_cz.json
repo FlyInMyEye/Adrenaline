@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Zobrazit tlačítko Zrušit",
   "gui.adrenaline.config.show_chunk_preview": "Náhled terénu",
   "gui.adrenaline.config.show_thread_visualizer": "Zobrazit stav vláken",
-  "gui.adrenaline.config.warmup_on_startup": "Zahřívání při spuštění",
   "gui.adrenaline.config.prepare_world_creation_context": "Připravit prostředí pro vytvoření světa",
   "gui.adrenaline.config.fast_terrain_loading": "Vstup do světa",
   "gui.adrenaline.config.start_beforehand": "Spustit předem",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Zobrazí tlačítko Zrušit během počátečního generování světa.",
   "tooltip.adrenaline.config.show_chunk_preview": "Během počáteční generace světa nahrazuje čtverce dokončených chunků náhledem terénu shora.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Zobrazí aktivitu pracovních vláken generování během počátečního generování světa.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Připravuje světovou generaci jednou za spuštění hry. Počkejte na dokončení spuštění před hlavním menu; Pozadí vám umožňuje používat nabídku, když funguje; Vypnuto přeskočí zahřívání. Změny se projeví při příštím spuštění.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Připravuje a znovu používá čistý kontext Create World, aby se zabránilo opakovanému načítání datového balíčku.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Vypnuto ponechává normální vstup do světa. On vstupuje, jakmile dorazí první část při znovuotevření světů. Extreme okamžitě přeskočí načítání terénu.",
   "tooltip.adrenaline.config.start_beforehand": "Zobrazí tlačítko, které vstoupí do světa, jakmile je připraven první plný chunk.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Ruda a materiály",
   "gui.adrenaline.config.group.surface_rules": "Pravidla povrchu",
   "gui.adrenaline.config.group.surface_sampling": "Vzorkování povrchu",
-  "gui.adrenaline.config.group.storage": "Úložiště chunků",
-  "gui.adrenaline.config.group.warmup": "Zahřívání"
+  "gui.adrenaline.config.group.storage": "Úložiště chunků"
 }

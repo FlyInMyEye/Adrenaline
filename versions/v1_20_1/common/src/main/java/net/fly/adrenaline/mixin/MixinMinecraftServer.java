@@ -3,18 +3,18 @@ package net.fly.adrenaline.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import java.util.function.BooleanSupplier;
 import net.fly.adrenaline.AdrenalinePlatform;
 import net.fly.adrenaline.client.InitialWorldCreationAccess;
 import net.fly.adrenaline.compat.ControlsOptimization;
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.scheduler.AdaptiveWorldgenWorkers;
+import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.DeferredSpawnSearch;
 import net.fly.adrenaline.util.EarlyWorldEntry;
-import net.fly.adrenaline.util.BackgroundWorldgenWarmupState;
-import net.fly.adrenaline.util.WarmupWorldDiscard;
+import net.fly.adrenaline.util.WorldgenBenchmarkState;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -28,13 +28,11 @@ import net.minecraft.world.level.storage.ServerLevelData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import java.util.function.BooleanSupplier;
 
 @Mixin(value = MinecraftServer.class, priority = 1100)
 public abstract class MixinMinecraftServer implements InitialWorldCreationAccess {
@@ -80,9 +78,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
     @Inject(method = "tickServer", at = @At("RETURN"))
     private void adrenaline$finishAdaptiveWorkerTick(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
         MinecraftServer server = (MinecraftServer) (Object) this;
-        if (!WarmupWorldDiscard.isServer(server)) {
-            AdaptiveWorldgenWorkers.endTick(server);
-        }
+        AdaptiveWorldgenWorkers.endTick(server);
     }
 
     @Inject(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;tickServer(Ljava/util/function/BooleanSupplier;)V"))
@@ -96,19 +92,12 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
     }
 
     @WrapMethod(method = "stopServer")
-    private void adrenaline$discardWarmupWorldOnStop(Operation<Void> original) {
+    private void adrenaline$cancelWorldgenAfterStop(Operation<Void> original) {
         MinecraftServer server = (MinecraftServer) (Object) this;
         try {
-            WarmupWorldDiscard.runShutdown(server, () -> original.call());
+            original.call();
         } finally {
             ChunkJobScheduler.get().cancel(server);
-        }
-    }
-
-    @Inject(method = "saveAllChunks", at = @At("HEAD"), cancellable = true)
-    private void adrenaline$skipDiscardedWarmupSave(boolean silent, boolean flush, boolean force, CallbackInfoReturnable<Boolean> cir) {
-        if (WarmupWorldDiscard.isDiscarding()) {
-            cir.setReturnValue(false);
         }
     }
 
@@ -138,8 +127,8 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
         if (OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_RADIUS) || OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_WAIT)) {
             return radius;
         }
-        if (BackgroundWorldgenWarmupState.isServer((MinecraftServer) (Object) this)) {
-            return BackgroundWorldgenWarmupState.spawnZoneRadius();
+        if (WorldgenBenchmarkState.isServer((MinecraftServer) (Object) this)) {
+            return WorldgenBenchmarkState.spawnZoneRadius();
         }
         if (!this.adrenaline$initialWorldCreation && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF) {
             return 0;
@@ -161,8 +150,8 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
             return ((MinecraftServer) (Object) this).overworld().getChunkSource().getTickingGenerated();
         }
         int radius;
-        if (BackgroundWorldgenWarmupState.isServer((MinecraftServer) (Object) this)) {
-            radius = BackgroundWorldgenWarmupState.spawnZoneRadius() + AdrenalineConfig.resolvedFeatureSafetyRadius() - 1;
+        if (WorldgenBenchmarkState.isServer((MinecraftServer) (Object) this)) {
+            radius = WorldgenBenchmarkState.spawnZoneRadius() + AdrenalineConfig.resolvedFeatureSafetyRadius() - 1;
         } else {
             radius = AdrenalineConfig.internalSpawnPreparationRadius();
         }
@@ -202,18 +191,18 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
     }
 
     @Inject(method = "prepareLevels", at = @At("RETURN"))
-    private void adrenaline$finishWarmupPreparation(ChunkProgressListener progressListener, CallbackInfo ci) {
+    private void adrenaline$finishBenchmarkPreparation(ChunkProgressListener progressListener, CallbackInfo ci) {
         MinecraftServer server = (MinecraftServer) (Object) this;
-        if (!BackgroundWorldgenWarmupState.isServer(server) || !OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_WAIT)) {
+        if (!WorldgenBenchmarkState.isServer(server) || !OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_WAIT)) {
             return;
         }
         ServerLevel level = server.overworld();
         ServerChunkCache chunkSource = level.getChunkSource();
         ChunkPos center = new ChunkPos(level.getSharedSpawnPos());
-        int radius = BackgroundWorldgenWarmupState.spawnZoneRadius() + AdrenalineConfig.resolvedFeatureSafetyRadius() - 1;
+        int radius = WorldgenBenchmarkState.spawnZoneRadius() + AdrenalineConfig.resolvedFeatureSafetyRadius() - 1;
         int diameter = radius * 2 - 1;
         chunkSource.addRegionTicket(TicketType.START, center, radius, Unit.INSTANCE);
-        while (server.isRunning() && BackgroundWorldgenWarmupState.isServer(server)
+        while (server.isRunning() && WorldgenBenchmarkState.isServer(server)
             && chunkSource.getTickingGenerated() < diameter * diameter) {
             this.nextTickTime = Util.getMillis() + 10L;
             this.waitUntilNextTick();
@@ -223,7 +212,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
     @Inject(method = "prepareLevels", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;waitUntilNextTick()V", ordinal = 0))
     private void adrenaline$saveGeneratedSpawnChunks(ChunkProgressListener progressListener, CallbackInfo ci) {
         MinecraftServer server = (MinecraftServer) (Object) this;
-        if (BackgroundWorldgenWarmupState.isServer(server)) {
+        if (WorldgenBenchmarkState.isServer(server)) {
             return;
         }
         ServerChunkCache chunkSource = server.overworld().getChunkSource();
@@ -238,7 +227,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
     @Inject(method = "prepareLevels", at = @At("RETURN"))
     private void adrenaline$finishIncrementalSpawnSaving(ChunkProgressListener progressListener, CallbackInfo ci) {
         MinecraftServer server = (MinecraftServer) (Object) this;
-        if (this.adrenaline$initialWorldCreation && AdrenalineConfig.saveChunksAfterWorldCreation() && !BackgroundWorldgenWarmupState.isServer(server)) {
+        if (this.adrenaline$initialWorldCreation && AdrenalineConfig.saveChunksAfterWorldCreation() && !WorldgenBenchmarkState.isServer(server)) {
             server.overworld().getChunkSource().save(false);
         }
     }

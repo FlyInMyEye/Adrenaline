@@ -93,7 +93,6 @@ def generateForgeMixinConfigs = tasks.register('generateForgeMixinConfigs') {
             config.refmap = "${modId}.refmap.json".toString()
             if (inputFile.name == "${modId}.mixins.json") {
                 config.client.removeAll(['MixinGui', 'MixinDebugScreenOverlay'])
-                config.client.addAll(['MixinForgeLoadingOverlay'])
             }
             new File(outputDirectory, inputFile.name).text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(config)) + '\n'
         }

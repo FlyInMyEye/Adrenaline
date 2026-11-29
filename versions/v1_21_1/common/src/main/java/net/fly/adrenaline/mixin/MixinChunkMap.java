@@ -1,27 +1,26 @@
 package net.fly.adrenaline.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
+import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.AdrenalineConfig;
-import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import java.util.Queue;
-import java.util.function.BooleanSupplier;
-import net.fly.adrenaline.util.SaveBackpressure;
-import net.fly.adrenaline.util.WarmupWorldDiscard;
-import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
-import net.fly.adrenaline.util.WorldgenWarmup;
-import net.fly.adrenaline.util.WorldgenStageStats;
 import net.fly.adrenaline.util.GenerationRequestTiming;
-import net.minecraft.server.level.ChunkMap;
+import net.fly.adrenaline.util.SaveBackpressure;
+import net.fly.adrenaline.util.WorldgenCacheInitialization;
+import net.fly.adrenaline.util.WorldgenStageStats;
 import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
 import net.minecraft.server.level.GenerationChunkHolder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StaticCache2D;
 import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -64,9 +63,6 @@ public abstract class MixinChunkMap {
 
     @WrapMethod(method = "saveAllChunks")
     private void adrenaline$flushSaveQueue(boolean flush, Operation<Void> original) {
-        if (WarmupWorldDiscard.isDiscarding()) {
-            return;
-        }
         if (flush) {
             this.adrenaline$saveFlushDepth++;
         }
@@ -109,11 +105,6 @@ public abstract class MixinChunkMap {
 
     @Inject(method = "save", at = @At("HEAD"), cancellable = true)
     private void adrenaline$boundFlushSerialization(ChunkAccess chunk, CallbackInfoReturnable<Boolean> cir) {
-        if (WarmupWorldDiscard.isDiscarding()) {
-            chunk.setUnsaved(false);
-            cir.setReturnValue(false);
-            return;
-        }
         if (this.adrenaline$saveFlushDepth > 0 && chunk.isUnsaved()) {
             this.adrenaline$saveBackpressure().adrenaline$awaitSaveCapacity().join();
         }
@@ -159,7 +150,7 @@ public abstract class MixinChunkMap {
             return original.call(step, context, cache, chunk);
         }
         this.chunkGeneratorState.ensureStructuresGenerated();
-        WorldgenWarmup.warmSharedCaches();
+        WorldgenCacheInitialization.initializeSharedCaches();
         return ChunkJobScheduler.get().submitStep(context.level(), step, chunk,
             () -> original.call(step, context, cache, chunk),
             task -> this.worldgenMailbox.tell(ChunkTaskPriorityQueueSorter.message(holder, task)));

@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Vis Annuller-knap",
   "gui.adrenaline.config.show_chunk_preview": "Terrænforhåndsvisning",
   "gui.adrenaline.config.show_thread_visualizer": "Vis trådstatus",
-  "gui.adrenaline.config.warmup_on_startup": "Startopvarmning",
   "gui.adrenaline.config.prepare_world_creation_context": "Forbered konteksten til verdensoprettelse",
   "gui.adrenaline.config.fast_terrain_loading": "Indtræden i verden",
   "gui.adrenaline.config.start_beforehand": "Start på forhånd",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Viser annulleringsknappen under den indledende verdensgenerering.",
   "tooltip.adrenaline.config.show_chunk_preview": "Erstatter færdige chunk-firkanter med et top-down terræn preview under den første verdensgenerering.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Viser aktiviteten for genereringstråde under den indledende verdensgenerering.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Forbereder verdensgeneration én gang pr. spillancering. Vent, når opstarten er færdig, før hovedmenuen; Baggrund lader dig bruge menuen, mens den virker; Fra springer opvarmning over. Ændringer gælder næste lancering.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Forbereder og genbruger en ren Create World-kontekst for at undgå gentagen indlæsning af datapakker.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Off holder normal adgang til verden. On går ind, når den første del ankommer, når verdener genåbnes. Extreme springer indlæsningsterrænet over vent med det samme.",
   "tooltip.adrenaline.config.start_beforehand": "Viser en knap, der går ind i verden, når den første fulde chunk er klar.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Malm og materialer",
   "gui.adrenaline.config.group.surface_rules": "Overfladeregler",
   "gui.adrenaline.config.group.surface_sampling": "Overfladeprøvetagning",
-  "gui.adrenaline.config.group.storage": "Chunklager",
-  "gui.adrenaline.config.group.warmup": "Opvarmning"
+  "gui.adrenaline.config.group.storage": "Chunklager"
 }

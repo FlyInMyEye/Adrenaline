@@ -11,7 +11,6 @@ import net.minecraftforge.fml.ModLoadingContext;
 public final class AdrenalineClient {
 
     private static final ModernFixCompatController MODERN_FIX_CONTROLLER = new ModernFixCompatController();
-    private static final BackgroundWorldgenWarmup WORLDGEN_WARMUP = new BackgroundWorldgenWarmup();
 
     private AdrenalineClient() {
     }
@@ -36,7 +35,7 @@ public final class AdrenalineClient {
         }
         Minecraft minecraft = Minecraft.getInstance();
         MODERN_FIX_CONTROLLER.tick(minecraft);
-        WORLDGEN_WARMUP.tick(minecraft);
+        WorldCreationContextWaiter.tick(minecraft);
     }
 
     private static void onRenderGui(RenderGuiEvent.Post event) {

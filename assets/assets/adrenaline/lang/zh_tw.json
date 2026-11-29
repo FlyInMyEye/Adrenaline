@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "顯示取消按鈕",
   "gui.adrenaline.config.show_chunk_preview": "地形預覽",
   "gui.adrenaline.config.show_thread_visualizer": "顯示執行緒狀態",
-  "gui.adrenaline.config.warmup_on_startup": "啟動預熱",
   "gui.adrenaline.config.prepare_world_creation_context": "準備建立世界的情境",
   "gui.adrenaline.config.fast_terrain_loading": "進入世界",
   "gui.adrenaline.config.start_beforehand": "提前開始",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "在初始世界生成期間顯示取消按鈕。",
   "tooltip.adrenaline.config.show_chunk_preview": "在初始世界生成期間，以俯視地形預覽取代已完成區塊的方格。",
   "tooltip.adrenaline.config.show_thread_visualizer": "在初始世界生成期間顯示生成工作執行緒的活動狀態。",
-  "tooltip.adrenaline.config.warmup_on_startup": "每次遊戲啟動時準備一次世界生成。在主選單之前等待啟動完成；背景讓您可以在選單工作時使用它；關閉跳過預熱。更改將在下次啟動時套用。",
   "tooltip.adrenaline.config.prepare_world_creation_context": "準備並重複使用乾淨的創建世界上下文以避免重複載入資料包。",
   "tooltip.adrenaline.config.fast_terrain_loading": "關閉保持正常的世界進入。重新打開世界時，一旦第一個區塊到達，就進入。 Extreme 立即跳過載入地形等待。",
   "tooltip.adrenaline.config.start_beforehand": "在第一個完整區塊準備好後顯示進入世界的按鈕。",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "礦石及材料",
   "gui.adrenaline.config.group.surface_rules": "表面規則",
   "gui.adrenaline.config.group.surface_sampling": "表面取樣",
-  "gui.adrenaline.config.group.storage": "區塊儲存",
-  "gui.adrenaline.config.group.warmup": "熱身"
+  "gui.adrenaline.config.group.storage": "區塊儲存"
 }

@@ -1,7 +1,5 @@
 package net.fly.adrenaline.config;
 
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -9,8 +7,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import net.fly.adrenaline.BuildConfig;
-import net.fly.adrenaline.natives.AdrenalineNatives;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
+import net.fly.adrenaline.natives.AdrenalineNatives;
 import net.fly.adrenaline.scheduler.AdaptiveWorldgenWorkers;
 import net.fly.configlib.JsonConfigManager;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -436,10 +436,6 @@ public class AdrenalineConfig {
         return BuildConfig.DEBUG && get().showThreadVisualizer;
     }
 
-    public static WarmupMode warmupMode() {
-        return get().warmupMode();
-    }
-
     public static boolean prepareWorldCreationContext() {
         return get().prepareWorldCreationContext;
     }
@@ -638,8 +634,6 @@ public class AdrenalineConfig {
         public boolean showCancelButton = true;
         public boolean showChunkPreview = true;
         public boolean showThreadVisualizer;
-        public boolean warmupOnStartup = true;
-        public boolean blockingWarmupOnStartup = true;
         public boolean prepareWorldCreationContext = true;
         public boolean fastTerrainLoading = true;
         public FastTerrainLoadingMode fastTerrainLoadingMode;
@@ -730,8 +724,6 @@ public class AdrenalineConfig {
             this.showCancelButton = other.showCancelButton;
             this.showChunkPreview = other.showChunkPreview;
             this.showThreadVisualizer = other.showThreadVisualizer;
-            this.warmupOnStartup = other.warmupOnStartup;
-            this.blockingWarmupOnStartup = other.blockingWarmupOnStartup;
             this.prepareWorldCreationContext = other.prepareWorldCreationContext;
             this.fastTerrainLoading = other.fastTerrainLoading;
             this.fastTerrainLoadingMode = other.fastTerrainLoadingMode;
@@ -803,18 +795,6 @@ public class AdrenalineConfig {
             this.adaptiveGenerationWorkers = null;
         }
 
-        public WarmupMode warmupMode() {
-            if (!this.warmupOnStartup) {
-                return WarmupMode.OFF;
-            }
-            return this.blockingWarmupOnStartup ? WarmupMode.ON : WarmupMode.NON_BLOCK;
-        }
-
-        public void setWarmupMode(WarmupMode mode) {
-            this.warmupOnStartup = mode != WarmupMode.OFF;
-            this.blockingWarmupOnStartup = mode == WarmupMode.ON;
-        }
-
         public FastTerrainLoadingMode fastTerrainLoadingMode() {
             return this.fastTerrainLoadingMode == null ? (this.fastTerrainLoading ? FastTerrainLoadingMode.ON : FastTerrainLoadingMode.OFF) : this.fastTerrainLoadingMode;
         }
@@ -854,12 +834,6 @@ public class AdrenalineConfig {
         public int minimumWorkers(int configuredWorkers) {
             return Math.max(1, (int) ((configuredWorkers * (long) this.minimumPercent + 99L) / 100L));
         }
-    }
-
-    public enum WarmupMode {
-        ON,
-        NON_BLOCK,
-        OFF
     }
 
     public enum FastTerrainLoadingMode {

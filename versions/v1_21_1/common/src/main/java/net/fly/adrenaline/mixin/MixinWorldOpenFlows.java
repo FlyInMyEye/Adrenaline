@@ -1,7 +1,7 @@
 package net.fly.adrenaline.mixin;
 
 import net.fly.adrenaline.client.BackgroundWorldSave;
-import net.fly.adrenaline.client.BackgroundWorldgenWarmup;
+import net.fly.adrenaline.client.WorldCreationContextWaiter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,13 +15,13 @@ public class MixinWorldOpenFlows {
 
     @Inject(method = {"openWorld", "createFreshLevel", "createLevelFromExistingSettings"}, at = @At("HEAD"))
     private void adrenaline$awaitSaveBeforeLoad(CallbackInfo ci) {
-        BackgroundWorldgenWarmup.beforeContextLoad(Minecraft.getInstance());
+        WorldCreationContextWaiter.beforeContextLoad(Minecraft.getInstance());
         BackgroundWorldSave.awaitCompletion();
     }
 
     @Inject(method = {"recreateWorldData", "loadWorldStem", "loadWorldDataBlocking"}, at = @At("HEAD"))
     private void adrenaline$awaitSaveBeforeContextLoad(CallbackInfoReturnable<?> cir) {
-        BackgroundWorldgenWarmup.beforeContextLoad(Minecraft.getInstance());
+        WorldCreationContextWaiter.beforeContextLoad(Minecraft.getInstance());
         BackgroundWorldSave.awaitCompletion();
     }
 }

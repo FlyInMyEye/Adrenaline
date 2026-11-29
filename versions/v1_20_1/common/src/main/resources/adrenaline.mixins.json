@@ -6,13 +6,9 @@
   "plugin": "net.fly.adrenaline.mixin.AdrenalineMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "MixinWarmupReloadListener",
     "MixinWorldLoader",
     "MixinChunkMap",
     "MixinPreparedRandomState",
-    "MixinSectionStorageWarmup",
-    "MixinPersistentEntitySectionManagerWarmup",
-    "MixinServerLevelWarmup",
     "MixinChunkMapMaintenanceInvoker",
     "MixinChunkStorageAccessor",
     "MixinIOWorker",
@@ -37,7 +33,6 @@
     "MixinProtoChunkHeightmaps",
     "MixinLevelChunkSectionAccessor",
     "MixinMinecraftServer",
-    "MixinMinecraftServerWarmup",
     "MixinMinecraftServerSpawnTicket",
     "MixinMinecraftServerWorldgenDebug",
     "MixinPlayerList",
@@ -104,7 +99,6 @@
     "MixinAdditionalOptimizationTakeoverDetector"
   ],
   "client": [
-    "MixinLoadingOverlay",
     "MixinTitleScreen",
     "MixinTitleScreenBranding",
     "MixinIntegratedServerPausedChunkMaintenance",

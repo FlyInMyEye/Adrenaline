@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Mostrar botón Cancelar",
   "gui.adrenaline.config.show_chunk_preview": "Vista previa del terreno",
   "gui.adrenaline.config.show_thread_visualizer": "Mostrar estado de hilos",
-  "gui.adrenaline.config.warmup_on_startup": "Calentamiento de inicio",
   "gui.adrenaline.config.prepare_world_creation_context": "Preparar el contexto de creación del mundo",
   "gui.adrenaline.config.fast_terrain_loading": "Entrada al mundo",
   "gui.adrenaline.config.start_beforehand": "Empezar antes",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Muestra el botón de cancelar durante la generación inicial del mundo.",
   "tooltip.adrenaline.config.show_chunk_preview": "Reemplaza los cuadrados de chunks completados con una vista previa del terreno de arriba hacia abajo durante la generación inicial del mundo.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Muestra la actividad de los hilos de generación durante la generación inicial del mundo.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Prepara la generación mundial una vez por lanzamiento del juego. Espere al inicio y finalice antes de que aparezca el menú principal; El fondo te permite usar el menú mientras funciona; El apagado se salta el calentamiento. Los cambios se aplican el próximo lanzamiento.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Prepara y reutiliza un contexto Create World limpio para evitar la carga repetida de paquetes de datos.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Off mantiene la entrada normal al mundo. On entra una vez que llega el primer fragmento al reabrir mundos. Extreme se salta la espera de carga del terreno inmediatamente.",
   "tooltip.adrenaline.config.start_beforehand": "Muestra un botón que permite entrar al mundo cuando el primer chunk completo esté listo.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Minerales y materiales",
   "gui.adrenaline.config.group.surface_rules": "Reglas de superficie",
   "gui.adrenaline.config.group.surface_sampling": "Muestreo de superficie",
-  "gui.adrenaline.config.group.storage": "Almacenamiento de chunks",
-  "gui.adrenaline.config.group.warmup": "Calentamiento"
+  "gui.adrenaline.config.group.storage": "Almacenamiento de chunks"
 }

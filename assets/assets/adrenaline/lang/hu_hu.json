@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Mégse gomb megjelenítése",
   "gui.adrenaline.config.show_chunk_preview": "Terep előnézete",
   "gui.adrenaline.config.show_thread_visualizer": "Szálállapot megjelenítése",
-  "gui.adrenaline.config.warmup_on_startup": "Indítási bemelegítés",
   "gui.adrenaline.config.prepare_world_creation_context": "Világlétrehozási környezet előkészítése",
   "gui.adrenaline.config.fast_terrain_loading": "Belépés a világba",
   "gui.adrenaline.config.start_beforehand": "Korábbi indítás",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Megjeleníti a Mégse gombot a világ kezdeti generálása közben.",
   "tooltip.adrenaline.config.show_chunk_preview": "A befejezett chunkok négyzeteket felülről lefelé haladó terep előnézetre cseréli a világ kezdeti generálása során.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Megjeleníti a generáló szálak aktivitását a világ kezdeti generálása közben.",
-  "tooltip.adrenaline.config.warmup_on_startup": "A világgenerációt játék indításakor egyszer készíti elő. Várja meg az indítás befejezését a főmenü előtt; A háttér lehetővé teszi a menü használatát, miközben működik; Az Off kihagyja a bemelegítést. A változtatások a következő indításkor érvényesek.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Előkészít és újrafelhasznál egy tiszta Create World környezetet, hogy elkerülje az adatcsomagok ismételt betöltését.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Kikapcsolva megtartja a normál világba való belépést. Az On belép, amikor megérkezik az első chunkok, amikor újranyitják a világokat. Az Extreme azonnal kihagyja a Loading Terrain várakozást.",
   "tooltip.adrenaline.config.start_beforehand": "Megjelenít egy gombot, amellyel az első teljes chunk elkészültekor beléphetsz a világba.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Érc és anyagok",
   "gui.adrenaline.config.group.surface_rules": "Felszíni szabályok",
   "gui.adrenaline.config.group.surface_sampling": "Felületi mintavétel",
-  "gui.adrenaline.config.group.storage": "Chunktároló",
-  "gui.adrenaline.config.group.warmup": "Bemelegítés"
+  "gui.adrenaline.config.group.storage": "Chunktároló"
 }

@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "취소 버튼 표시",
   "gui.adrenaline.config.show_chunk_preview": "지형 미리보기",
   "gui.adrenaline.config.show_thread_visualizer": "스레드 상태 표시",
-  "gui.adrenaline.config.warmup_on_startup": "시동 준비",
   "gui.adrenaline.config.prepare_world_creation_context": "월드 생성 컨텍스트 준비",
   "gui.adrenaline.config.fast_terrain_loading": "월드 입장",
   "gui.adrenaline.config.start_beforehand": "미리 시작",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "초기 월드 생성 중 취소 버튼을 표시합니다.",
   "tooltip.adrenaline.config.show_chunk_preview": "초기 세계 생성 중에 완성된 청크 사각형을 하향식 지형 미리보기로 대체합니다.",
   "tooltip.adrenaline.config.show_thread_visualizer": "초기 월드 생성 중 생성 작업 스레드의 활동을 표시합니다.",
-  "tooltip.adrenaline.config.warmup_on_startup": "게임 출시당 한 번씩 세계 생성을 준비합니다. 메인 메뉴가 나타나기 전에 시작이 완료될 때까지 기다리세요. 배경을 사용하면 메뉴가 작동하는 동안 메뉴를 사용할 수 있습니다. 끄면 워밍업을 건너뜁니다. 변경 사항은 다음 출시에 적용됩니다.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "반복되는 데이터팩 로드를 방지하기 위해 깨끗한 Create World 컨텍스트를 준비하고 재사용합니다.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Off는 정상적인 세계 진입을 유지합니다. On은 세계를 다시 열 때 첫 번째 청크가 도착하면 들어갑니다. Extreme은 Loading Terrain 대기를 즉시 건너뜁니다.",
   "tooltip.adrenaline.config.start_beforehand": "첫 번째 완전한 청크가 준비되면 월드에 입장하는 버튼을 표시합니다.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "광석 및 재료",
   "gui.adrenaline.config.group.surface_rules": "표면 규칙",
   "gui.adrenaline.config.group.surface_sampling": "표면 샘플링",
-  "gui.adrenaline.config.group.storage": "청크 저장소",
-  "gui.adrenaline.config.group.warmup": "워밍업"
+  "gui.adrenaline.config.group.storage": "청크 저장소"
 }

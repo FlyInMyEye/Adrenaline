@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Abbrechen-Schaltfläche anzeigen",
   "gui.adrenaline.config.show_chunk_preview": "Geländevorschau",
   "gui.adrenaline.config.show_thread_visualizer": "Thread-Status anzeigen",
-  "gui.adrenaline.config.warmup_on_startup": "Aufwärmen beim Start",
   "gui.adrenaline.config.prepare_world_creation_context": "Kontext für die Welterstellung vorbereiten",
   "gui.adrenaline.config.fast_terrain_loading": "Welteinstieg",
   "gui.adrenaline.config.start_beforehand": "Vorzeitig starten",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Zeigt während der anfänglichen Weltgenerierung die Abbrechen-Schaltfläche an.",
   "tooltip.adrenaline.config.show_chunk_preview": "Ersetzt fertiggestellte Blockquadrate durch eine Top-Down-Geländevorschau während der ersten Weltgenerierung.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Zeigt während der anfänglichen Weltgenerierung die Aktivität der Generierungs-Threads an.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Bereitet die Weltgeneration einmal pro Spielstart vor. Warten Sie, bis der Startvorgang abgeschlossen ist, bevor das Hauptmenü angezeigt wird. Im Hintergrund können Sie das Menü verwenden, während es funktioniert. Aus überspringt das Aufwärmen. Änderungen gelten beim nächsten Start.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Bereitet einen sauberen Create World-Kontext vor und verwendet ihn wieder, um wiederholtes Laden von Datenpaketen zu vermeiden.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Bei Aus bleibt der normale Welteintritt erhalten. Ein tritt ein, sobald der erste Block beim erneuten Öffnen von Welten eintrifft. Extreme überspringt die Wartezeit beim Laden des Geländes sofort.",
   "tooltip.adrenaline.config.start_beforehand": "Zeigt eine Schaltfläche an, die die Welt betritt, sobald der erste vollständige Chunk bereit ist.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Erz und Materialien",
   "gui.adrenaline.config.group.surface_rules": "Oberflächenregeln",
   "gui.adrenaline.config.group.surface_sampling": "Oberflächenprobenahme",
-  "gui.adrenaline.config.group.storage": "Chunk-Speicher",
-  "gui.adrenaline.config.group.warmup": "Aufwärmen"
+  "gui.adrenaline.config.group.storage": "Chunk-Speicher"
 }

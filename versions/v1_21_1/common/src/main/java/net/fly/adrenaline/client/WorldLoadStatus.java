@@ -6,8 +6,8 @@ public final class WorldLoadStatus {
     }
 
     public static String text() {
-        if (BackgroundWorldgenWarmup.isRunning()) {
-            return BackgroundWorldgenWarmup.branding();
+        if (WorldCreationContextWaiter.isPreparing()) {
+            return "Adrenaline preparing context " + "-\\|/".charAt((int) (System.currentTimeMillis() / 150L % 4));
         }
         if (BackgroundWorldSave.isRunning()) {
             return "Adrenaline saving world...";

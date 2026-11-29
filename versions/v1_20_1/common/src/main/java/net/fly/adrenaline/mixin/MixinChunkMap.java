@@ -1,29 +1,28 @@
 package net.fly.adrenaline.mixin;
 
-import net.fly.adrenaline.compat.ControlsOptimization;
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import com.mojang.datafixers.util.Either;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import java.util.Queue;
+import com.mojang.datafixers.util.Either;
 import java.util.List;
+import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
+import net.fly.adrenaline.compat.ControlsOptimization;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.scheduler.ChunkGenerationRequest;
 import net.fly.adrenaline.scheduler.ChunkJob;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.SaveBackpressure;
-import net.fly.adrenaline.util.WorldgenWarmup;
-import net.fly.adrenaline.util.WarmupWorldDiscard;
-import net.fly.adrenaline.util.WorldgenStageStats;
+import net.fly.adrenaline.util.WorldgenCacheInitialization;
 import net.fly.adrenaline.util.WorldgenStageStats.SchedulingWork;
+import net.fly.adrenaline.util.WorldgenStageStats;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
@@ -34,8 +33,8 @@ import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
-import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -127,9 +126,6 @@ public class MixinChunkMap {
 
     @WrapMethod(method = "saveAllChunks")
     private void adrenaline$flushSaveQueue(boolean flush, Operation<Void> original) {
-        if (WarmupWorldDiscard.isDiscarding()) {
-            return;
-        }
         if (flush) {
             this.adrenaline$saveFlushDepth++;
         }
@@ -172,11 +168,6 @@ public class MixinChunkMap {
 
     @Inject(method = "save", at = @At("HEAD"), cancellable = true)
     private void adrenaline$boundFlushSerialization(ChunkAccess chunk, CallbackInfoReturnable<Boolean> cir) {
-        if (WarmupWorldDiscard.isDiscarding()) {
-            chunk.setUnsaved(false);
-            cir.setReturnValue(false);
-            return;
-        }
         if (this.adrenaline$saveFlushDepth > 0 && chunk.isUnsaved()) {
             this.adrenaline$saveBackpressure().adrenaline$awaitSaveCapacity().join();
         }
@@ -293,7 +284,7 @@ public class MixinChunkMap {
             return;
         }
 
-        WorldgenWarmup.warmSharedCaches();
+        WorldgenCacheInitialization.initializeSharedCaches();
 
         ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
 

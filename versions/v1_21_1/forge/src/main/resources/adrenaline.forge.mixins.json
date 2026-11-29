@@ -6,9 +6,7 @@
   "mixins": [
     "compat.MixinConcurrentLazy"
   ],
-  "client": [
-    "MixinForgeLoadingOverlay"
-  ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   }

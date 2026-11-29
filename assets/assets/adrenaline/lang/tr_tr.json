@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "İptal düğmesini göster",
   "gui.adrenaline.config.show_chunk_preview": "Arazi önizlemesi",
   "gui.adrenaline.config.show_thread_visualizer": "İş parçacığı durumunu göster",
-  "gui.adrenaline.config.warmup_on_startup": "Başlangıç ısınması",
   "gui.adrenaline.config.prepare_world_creation_context": "Dünya oluşturma bağlamını hazırla",
   "gui.adrenaline.config.fast_terrain_loading": "Dünyaya giriş",
   "gui.adrenaline.config.start_beforehand": "Önceden başlat",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "İlk dünya oluşturma sırasında iptal düğmesini gösterir.",
   "tooltip.adrenaline.config.show_chunk_preview": "İlk dünya oluşturma sırasında tamamlanmış kareleri yukarıdan aşağıya bir arazi önizlemesiyle değiştirir.",
   "tooltip.adrenaline.config.show_thread_visualizer": "İlk dünya oluşturma sırasında oluşturma iş parçacıklarının etkinliğini gösterir.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Her oyun lansmanında dünya neslini bir kez hazırlar. Ana menüye gelmeden önce başlatmanın bitmesini bekleyin; Arka plan, menüyü çalışırken kullanmanıza olanak tanır; Kapalı ısınmayı atlar. Değişiklikler bir sonraki lansmanda geçerli olur.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Tekrarlanan veri paketi yüklemelerini önlemek için temiz bir Create World bağlamı hazırlar ve yeniden kullanır.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Kapalı, normal dünyaya girişi korur. Dünyalar yeniden açılırken ilk chunklar geldiğinde giriş yapılır. Extreme, Yükleme Alanı beklemesini hemen atlar.",
   "tooltip.adrenaline.config.start_beforehand": "İlk tam chunk hazır olduğunda dünyaya girmeyi sağlayan bir düğme gösterir.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Cevher ve malzemeler",
   "gui.adrenaline.config.group.surface_rules": "Yüzey kuralları",
   "gui.adrenaline.config.group.surface_sampling": "Yüzey örneklemesi",
-  "gui.adrenaline.config.group.storage": "Chunk depolama",
-  "gui.adrenaline.config.group.warmup": "Isınma"
+  "gui.adrenaline.config.group.storage": "Chunk depolama"
 }

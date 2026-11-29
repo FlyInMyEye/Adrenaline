@@ -17,10 +17,9 @@ import java.util.stream.Collectors;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
 import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.util.BackgroundWorldgenWarmupState;
-import net.fly.adrenaline.util.WarmupWorldDiscard;
-import net.fly.adrenaline.util.WorldgenDifferenceState;
 import net.fly.adrenaline.util.WorldgenBenchmarkHooks;
+import net.fly.adrenaline.util.WorldgenBenchmarkState;
+import net.fly.adrenaline.util.WorldgenDifferenceState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -38,8 +37,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -68,7 +67,7 @@ public final class WorldgenBenchmark {
 
     public static synchronized boolean start(Minecraft client, AdrenalineConfig.Data settings) {
         if (!BuildConfig.DEBUG || running || client.level != null || client.getSingleplayerServer() != null
-            || BackgroundWorldgenWarmup.isRunning() || BackgroundWorldSave.isRunning()) {
+            || WorldCreationContextWaiter.isPreparing() || BackgroundWorldSave.isRunning()) {
             return false;
         }
 
@@ -129,7 +128,7 @@ public final class WorldgenBenchmark {
 
     public static void detachWorldLoad(IntegratedServer detachedServer) {
         server = detachedServer;
-        BackgroundWorldgenWarmupState.attach(detachedServer);
+        WorldgenBenchmarkState.attach(detachedServer);
         BENCHMARK_CALL.remove();
         if (cancelled) {
             finishPass(null, new CancellationException());
@@ -219,7 +218,7 @@ public final class WorldgenBenchmark {
         COMPLETED_CHUNKS.set(0);
         status = new Status(nextPass == Pass.VANILLA ? Phase.STARTING_VANILLA : Phase.STARTING_ADRENALINE, 0, 0, null, null);
         AdrenalineConfig.setRuntimeOverride(nextPass == Pass.VANILLA ? vanillaConfig(optimizedConfig) : new AdrenalineConfig.Data(optimizedConfig));
-        BackgroundWorldgenWarmupState.begin(spawnZoneRadius);
+        WorldgenBenchmarkState.begin(spawnZoneRadius);
         levelId = LEVEL_PREFIX + nextPass.name().toLowerCase() + "_" + UUID.randomUUID().toString().replace("-", "");
 
         LevelSettings settings = new LevelSettings(
@@ -330,7 +329,6 @@ public final class WorldgenBenchmark {
         IntegratedServer completedServer = server;
         String completedLevelId = levelId;
         if (completedServer != null) {
-            WarmupWorldDiscard.mark(completedServer);
             completedServer.execute(() -> completedServer.halt(false));
         }
 
@@ -342,7 +340,7 @@ public final class WorldgenBenchmark {
                     Thread.currentThread().interrupt();
                 }
             }
-            BackgroundWorldgenWarmupState.end();
+            WorldgenBenchmarkState.end();
             WorldDeletion.delete(minecraft, null, completedLevelId);
             minecraft.execute(() -> afterCleanup(result, throwable));
         }, "Adrenaline benchmark cleanup");

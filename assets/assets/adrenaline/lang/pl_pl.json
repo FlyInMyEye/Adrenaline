@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Pokaż przycisk Anuluj",
   "gui.adrenaline.config.show_chunk_preview": "Podgląd terenu",
   "gui.adrenaline.config.show_thread_visualizer": "Pokaż stan wątków",
-  "gui.adrenaline.config.warmup_on_startup": "Rozgrzewka startowa",
   "gui.adrenaline.config.prepare_world_creation_context": "Przygotuj kontekst tworzenia świata",
   "gui.adrenaline.config.fast_terrain_loading": "Wejście do świata",
   "gui.adrenaline.config.start_beforehand": "Uruchom wcześniej",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Wyświetla przycisk Anuluj podczas początkowego generowania świata.",
   "tooltip.adrenaline.config.show_chunk_preview": "Zastępuje ukończone kwadraty fragmentami podglądem terenu z góry na dół podczas początkowego generowania świata.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Wyświetla aktywność wątków generowania podczas początkowego generowania świata.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Przygotowuje generację świata raz na premierę gry. Poczekaj na zakończenie uruchamiania, zanim pojawi się menu główne; Tło umożliwia korzystanie z menu, gdy działa; Wył. pomija rozgrzewkę. Zmiany obowiązują od następnego uruchomienia.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Przygotowuje i ponownie wykorzystuje czysty kontekst Utwórz świat, aby uniknąć wielokrotnego ładowania pakietu danych.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Wył. utrzymuje normalne wejście do świata. On pojawia się, gdy pojawi się pierwszy fragment podczas ponownego otwierania światów. Extreme natychmiast pomija oczekiwanie na teren wczytywania.",
   "tooltip.adrenaline.config.start_beforehand": "Wyświetla przycisk pozwalający wejść do świata, gdy pierwszy pełny chunk jest gotowy.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Ruda i materiały",
   "gui.adrenaline.config.group.surface_rules": "Zasady powierzchni",
   "gui.adrenaline.config.group.surface_sampling": "Pobieranie próbek powierzchniowych",
-  "gui.adrenaline.config.group.storage": "Przechowywanie chunków",
-  "gui.adrenaline.config.group.warmup": "Rozgrzewka"
+  "gui.adrenaline.config.group.storage": "Przechowywanie chunków"
 }

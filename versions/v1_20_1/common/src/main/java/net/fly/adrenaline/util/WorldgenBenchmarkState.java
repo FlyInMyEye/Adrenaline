@@ -1,20 +1,15 @@
 package net.fly.adrenaline.util;
 
+import net.fly.adrenaline.BuildConfig;
 import net.minecraft.server.MinecraftServer;
 
-public final class BackgroundWorldgenWarmupState {
-
-    public static final int SPAWN_ZONE_RADIUS = 6;
+public final class WorldgenBenchmarkState {
 
     private static volatile boolean active;
     private static volatile MinecraftServer server;
-    private static volatile int spawnZoneRadius = SPAWN_ZONE_RADIUS;
+    private static volatile int spawnZoneRadius;
 
-    private BackgroundWorldgenWarmupState() {
-    }
-
-    public static void begin() {
-        begin(SPAWN_ZONE_RADIUS);
+    private WorldgenBenchmarkState() {
     }
 
     public static void begin(int radius) {
@@ -28,10 +23,10 @@ public final class BackgroundWorldgenWarmupState {
     }
 
     public static boolean isServer(MinecraftServer candidate) {
-        if (active && server == null) {
+        if (BuildConfig.DEBUG && active && server == null) {
             server = candidate;
         }
-        return active && server == candidate;
+        return BuildConfig.DEBUG && active && server == candidate;
     }
 
     public static int spawnZoneRadius() {
@@ -41,6 +36,6 @@ public final class BackgroundWorldgenWarmupState {
     public static void end() {
         active = false;
         server = null;
-        spawnZoneRadius = SPAWN_ZONE_RADIUS;
+        spawnZoneRadius = 0;
     }
 }

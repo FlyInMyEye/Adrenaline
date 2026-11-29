@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Показывать кнопку отмены",
   "gui.adrenaline.config.show_chunk_preview": "Предпросмотр ландшафта",
   "gui.adrenaline.config.show_thread_visualizer": "Показывать состояние потоков",
-  "gui.adrenaline.config.warmup_on_startup": "Разминка при запуске",
   "gui.adrenaline.config.prepare_world_creation_context": "Подготовить контекст создания мира",
   "gui.adrenaline.config.fast_terrain_loading": "Вход в мир",
   "gui.adrenaline.config.start_beforehand": "Запускать заранее",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Показывает кнопку отмены во время начальной генерации мира.",
   "tooltip.adrenaline.config.show_chunk_preview": "Заменяет завершенные квадраты кусков предварительным просмотром местности сверху вниз во время первоначальной генерации мира.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Показывает активность рабочих потоков генерации во время начальной генерации мира.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Подготавливает генерацию мира один раз за запуск игры. Дождитесь завершения запуска перед появлением главного меню; Фоновый режим позволяет использовать меню, пока оно работает; Выкл. пропускает прогрев. Изменения вступят в силу при следующем запуске.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Подготавливает и повторно использует чистый контекст Create World, чтобы избежать повторной загрузки пакета данных.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Выкл. сохраняет нормальный вход в мир. Входит, как только прибывает первый чанк при повторном открытии миров. Extreme немедленно пропускает ожидание загрузки ландшафта.",
   "tooltip.adrenaline.config.start_beforehand": "Показывает кнопку входа в мир после готовности первого полного чанка.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Руда и материалы",
   "gui.adrenaline.config.group.surface_rules": "Поверхностные правила",
   "gui.adrenaline.config.group.surface_sampling": "Отбор проб поверхности",
-  "gui.adrenaline.config.group.storage": "Хранение чанков",
-  "gui.adrenaline.config.group.warmup": "Разминка"
+  "gui.adrenaline.config.group.storage": "Хранение чанков"
 }

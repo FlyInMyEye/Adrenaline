@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "キャンセルボタンを表示",
   "gui.adrenaline.config.show_chunk_preview": "地形プレビュー",
   "gui.adrenaline.config.show_thread_visualizer": "スレッド状態を表示",
-  "gui.adrenaline.config.warmup_on_startup": "起動時のウォームアップ",
   "gui.adrenaline.config.prepare_world_creation_context": "ワールド作成コンテキストを準備",
   "gui.adrenaline.config.fast_terrain_loading": "ワールドへの入場",
   "gui.adrenaline.config.start_beforehand": "先行開始",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "初期ワールド生成中にキャンセルボタンを表示します。",
   "tooltip.adrenaline.config.show_chunk_preview": "最初のワールド生成中に、完成したチャンク正方形をトップダウンの地形プレビューに置き換えます。",
   "tooltip.adrenaline.config.show_thread_visualizer": "初期ワールド生成中に生成ワーカースレッドの稼働状況を表示します。",
-  "tooltip.adrenaline.config.warmup_on_startup": "ゲームの起動ごとに 1 回ワールド生成を準備します。起動時にメイン メニューが表示される前に終了するまで待機します。バックグラウンドを使用すると、メニューの動作中にメニューを使用できます。オフにするとウォームアップがスキップされます。変更は次回の起動に適用されます。",
   "tooltip.adrenaline.config.prepare_world_creation_context": "データパックの繰り返しの読み込みを避けるために、クリーンな Create World コンテキストを準備して再利用します。",
   "tooltip.adrenaline.config.fast_terrain_loading": "オフにすると、通常のワールドへのアクセスが維持されます。ワールドを再度開くときに最初のチャンクが到着すると、On が入ります。 Extreme は、Terrain の読み込み待機をすぐにスキップします。",
   "tooltip.adrenaline.config.start_beforehand": "最初の完全なチャンクが準備できた時点でワールドに入るボタンを表示します。",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "鉱石と材料",
   "gui.adrenaline.config.group.surface_rules": "曲面ルール",
   "gui.adrenaline.config.group.surface_sampling": "表面サンプリング",
-  "gui.adrenaline.config.group.storage": "チャンクストレージ",
-  "gui.adrenaline.config.group.warmup": "ウォーミングアップ"
+  "gui.adrenaline.config.group.storage": "チャンクストレージ"
 }

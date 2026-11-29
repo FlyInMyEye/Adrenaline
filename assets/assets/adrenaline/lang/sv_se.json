@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Visa Avbryt-knapp",
   "gui.adrenaline.config.show_chunk_preview": "Terrängförhandsvisning",
   "gui.adrenaline.config.show_thread_visualizer": "Visa trådstatus",
-  "gui.adrenaline.config.warmup_on_startup": "Uppvärmning vid start",
   "gui.adrenaline.config.prepare_world_creation_context": "Förbered kontexten för att skapa en värld",
   "gui.adrenaline.config.fast_terrain_loading": "Gå in i världen",
   "gui.adrenaline.config.start_beforehand": "Starta i förväg",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Visar avbrytknappen under den första världsgenereringen.",
   "tooltip.adrenaline.config.show_chunk_preview": "Ersätter färdiga rutor med en top-down terrängförhandsvisning under den första världsgenereringen.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Visar aktiviteten för genereringstrådarna under den första världsgenereringen.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Förbereder världsgenerationen en gång per spellansering. Vänta när uppstarten är klar innan huvudmenyn; Bakgrund låter dig använda menyn medan den fungerar; Av hoppar över uppvärmningen. Ändringar gäller nästa lansering.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Förbereder och återanvänder en ren Create World-kontext för att undvika upprepad laddning av datapaket.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Off håller normal världsinträde. På går in när den första biten anländer när världar öppnas igen. Extreme hoppar över laddningsterrängen vänta omedelbart.",
   "tooltip.adrenaline.config.start_beforehand": "Visar en knapp som går in i världen när den första fullständiga chunken är klar.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Malm och material",
   "gui.adrenaline.config.group.surface_rules": "Ytregler",
   "gui.adrenaline.config.group.surface_sampling": "Ytprovtagning",
-  "gui.adrenaline.config.group.storage": "Chunklagring",
-  "gui.adrenaline.config.group.warmup": "Uppvärmning"
+  "gui.adrenaline.config.group.storage": "Chunklagring"
 }

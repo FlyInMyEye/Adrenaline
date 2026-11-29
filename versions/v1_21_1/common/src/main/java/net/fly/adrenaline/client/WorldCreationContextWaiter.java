@@ -2,22 +2,107 @@ package net.fly.adrenaline.client;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
+import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.mixin.MixinMinecraftFrameInvoker;
+import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.WorldgenPreparation;
-import net.fly.adrenaline.util.WarmupResourceLoading;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.WorldLoader;
 
 public final class WorldCreationContextWaiter {
 
     private static CompletableFuture<WorldCreationContext> future;
     private static CompletableFuture<Void> preparation = CompletableFuture.completedFuture(null);
+    private static final Executor APPLY_EXECUTOR = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "Adrenaline data reload");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static boolean worldTransition;
     private static boolean worldLoadActive;
     private static boolean capturingPreload;
 
     private WorldCreationContextWaiter() {
+    }
+
+    public static void tick(Minecraft minecraft) {
+        if (!minecraft.isRunning() || worldTransition || !ClientResourceReloadState.isReady()
+            || BuildConfig.DEBUG && WorldgenBenchmark.isRunning()) {
+            return;
+        }
+        if (!AdrenalineConfig.prepareWorldCreationContext()) {
+            consume();
+            return;
+        }
+        if (minecraft.getSingleplayerServer() == null && !BackgroundWorldSave.isRunning()
+            && ChunkJobScheduler.get().isDrained() && !WorldgenPreparation.isPreparing()
+            && (minecraft.screen instanceof TitleScreen || minecraft.screen instanceof SelectWorldScreen) && canPreload()) {
+            preload(minecraft);
+        }
+    }
+
+    public static boolean isPreparing() {
+        return isPreloading() || WorldgenPreparation.isPreparing();
+    }
+
+    public static void beforeContextLoad(Minecraft minecraft) {
+        boolean previous = worldTransition;
+        worldTransition = true;
+        try {
+            if (isPreparing()) {
+                Screen previousScreen = minecraft.screen;
+                Screen waiting = new GenericMessageScreen(Component.translatable("createWorld.preparing"));
+                minecraft.setScreen(waiting);
+                try {
+                    minecraft.managedBlock(() -> {
+                        if (!isPreparing()) {
+                            return true;
+                        }
+                        ((MixinMinecraftFrameInvoker) minecraft).adrenaline$runTick(false);
+                        return false;
+                    });
+                } finally {
+                    if (minecraft.screen == waiting) {
+                        minecraft.setScreen(previousScreen);
+                    }
+                }
+            }
+            BackgroundWorldSave.awaitCompletion();
+            if (minecraft.getSingleplayerServer() == null) {
+                minecraft.managedBlock(() -> {
+                    if (ChunkJobScheduler.get().isDrained()) {
+                        return true;
+                    }
+                    ((MixinMinecraftFrameInvoker) minecraft).adrenaline$runTick(false);
+                    return false;
+                });
+            }
+        } finally {
+            worldTransition = previous;
+        }
+    }
+
+    public static void runWorldTransition(Minecraft minecraft, Runnable transition) {
+        boolean previous = worldTransition;
+        worldTransition = true;
+        try {
+            if (!previous && minecraft.isRunning()) {
+                beforeContextLoad(minecraft);
+            }
+            transition.run();
+        } finally {
+            worldTransition = previous;
+        }
     }
 
     public static WorldCreationContext get() {
@@ -82,7 +167,7 @@ public final class WorldCreationContextWaiter {
     ) {
         if (future == null || future.isCompletedExceptionally()) {
             future = (CompletableFuture<WorldCreationContext>) (CompletableFuture<?>) CompletableFuture.supplyAsync(
-                () -> WorldLoader.load(initConfig, dataSupplier, resultFactory, backgroundExecutor, WarmupResourceLoading.applyExecutor()),
+                () -> WorldLoader.load(initConfig, dataSupplier, resultFactory, backgroundExecutor, APPLY_EXECUTOR),
                 backgroundExecutor
             ).thenCompose(current -> current).thenApplyAsync(context -> context, gameExecutor);
         }

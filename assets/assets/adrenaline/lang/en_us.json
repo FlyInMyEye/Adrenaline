@@ -43,7 +43,6 @@
   "gui.adrenaline.config.show_cancel_button": "Cancel loading button",
   "gui.adrenaline.config.show_chunk_preview": "Terrain preview",
   "gui.adrenaline.config.show_thread_visualizer": "Show Thread Visualizer",
-  "gui.adrenaline.config.warmup_on_startup": "Startup warmup",
   "gui.adrenaline.config.prepare_world_creation_context": "Prepare Create World",
   "gui.adrenaline.config.fast_terrain_loading": "World entry",
   "gui.adrenaline.config.start_beforehand": "Start Beforehand",
@@ -188,7 +187,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Shows the cancel button during initial world generation.",
   "tooltip.adrenaline.config.show_chunk_preview": "Replaces completed chunk squares with a top-down terrain preview during initial world generation.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Shows generation worker activity during initial world generation.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Prepares world generation once per game launch. Wait at startup finishes before the main menu; Background lets you use the menu while it works; Off skips warmup. Changes apply next launch.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Prepares and reuses a clean Create World context to avoid repeated datapack loading.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Off keeps normal world entry. On enters once the first chunk arrives when reopening worlds. Extreme skips the Loading Terrain wait immediately.",
   "tooltip.adrenaline.config.start_beforehand": "Shows a button that enters the world after the first full chunk is ready.",
@@ -315,6 +313,5 @@
   "gui.adrenaline.config.group.ore": "Ore and materials",
   "gui.adrenaline.config.group.surface_rules": "Surface rules",
   "gui.adrenaline.config.group.surface_sampling": "Surface sampling",
-  "gui.adrenaline.config.group.storage": "Chunk storage",
-  "gui.adrenaline.config.group.warmup": "Warmup"
+  "gui.adrenaline.config.group.storage": "Chunk storage"
 }

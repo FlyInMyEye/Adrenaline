@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Показувати кнопку скасування",
   "gui.adrenaline.config.show_chunk_preview": "Попередній перегляд ландшафту",
   "gui.adrenaline.config.show_thread_visualizer": "Показувати стан потоків",
-  "gui.adrenaline.config.warmup_on_startup": "Розминка при запуску",
   "gui.adrenaline.config.prepare_world_creation_context": "Підготувати контекст створення світу",
   "gui.adrenaline.config.fast_terrain_loading": "Вхід у світ",
   "gui.adrenaline.config.start_beforehand": "Запускати заздалегідь",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Показує кнопку скасування під час початкової генерації світу.",
   "tooltip.adrenaline.config.show_chunk_preview": "Замінює завершені квадрати-куски попереднім переглядом місцевості зверху вниз під час початкового створення світу.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Показує активність робочих потоків генерації під час початкової генерації світу.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Готує генерацію світу один раз за запуск гри. Зачекайте після завершення запуску перед головним меню; Фоновий режим дозволяє використовувати меню, поки воно працює; Off пропускає розминку. Зміни застосовуються під час наступного запуску.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Готує та повторно використовує чистий контекст Create World, щоб уникнути повторного завантаження пакетів даних.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Вимкнути зберігає звичайний вхід у світ. On входить, коли приходить перший шматок під час повторного відкриття світів. Extreme пропускає Loading Terrain очікування негайно.",
   "tooltip.adrenaline.config.start_beforehand": "Показує кнопку входу у світ після готовності першого повного чанка.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Руда і матеріали",
   "gui.adrenaline.config.group.surface_rules": "Правила поверхні",
   "gui.adrenaline.config.group.surface_sampling": "Відбір проб поверхні",
-  "gui.adrenaline.config.group.storage": "Зберігання чанків",
-  "gui.adrenaline.config.group.warmup": "Розминка"
+  "gui.adrenaline.config.group.storage": "Зберігання чанків"
 }

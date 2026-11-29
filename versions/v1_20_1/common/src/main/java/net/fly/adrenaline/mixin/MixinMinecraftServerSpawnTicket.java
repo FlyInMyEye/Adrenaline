@@ -4,10 +4,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.fly.adrenaline.client.InitialWorldCreationAccess;
 import net.fly.adrenaline.compat.ControlsOptimization;
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.util.BackgroundWorldgenWarmupState;
+import net.fly.adrenaline.util.WorldgenBenchmarkState;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.TicketType;
@@ -25,8 +25,8 @@ public class MixinMinecraftServerSpawnTicket {
             original.call(chunkSource, ticketType, chunkPos, radius, identifier);
             return;
         }
-        if (BackgroundWorldgenWarmupState.isServer((MinecraftServer) (Object) this)) {
-            original.call(chunkSource, ticketType, chunkPos, BackgroundWorldgenWarmupState.spawnZoneRadius() + AdrenalineConfig.resolvedFeatureSafetyRadius() - 1, identifier);
+        if (WorldgenBenchmarkState.isServer((MinecraftServer) (Object) this)) {
+            original.call(chunkSource, ticketType, chunkPos, WorldgenBenchmarkState.spawnZoneRadius() + AdrenalineConfig.resolvedFeatureSafetyRadius() - 1, identifier);
             return;
         }
         if (!((InitialWorldCreationAccess) this).adrenaline$isInitialWorldCreation() && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF) {

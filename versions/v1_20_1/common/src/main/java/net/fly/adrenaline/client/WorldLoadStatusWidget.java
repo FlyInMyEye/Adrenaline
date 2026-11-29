@@ -12,7 +12,7 @@ public final class WorldLoadStatusWidget extends AbstractWidget {
     private final Font font;
 
     public WorldLoadStatusWidget(Font font, int x, int y) {
-        super(x, y, font.width("Adrenaline warmup -"), font.lineHeight, Component.literal("Adrenaline warmup -"));
+        super(x, y, font.width("Adrenaline preparing context -"), font.lineHeight, Component.literal("Adrenaline preparing context -"));
         this.font = font;
         this.active = false;
     }

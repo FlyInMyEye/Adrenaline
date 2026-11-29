@@ -2,21 +2,18 @@ package net.fly.adrenaline.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.fly.adrenaline.client.BackgroundWorldgenWarmup;
-import net.fly.adrenaline.client.WorldCreationContextWaiter;
-import net.fly.adrenaline.client.WorldgenBenchmark;
 import net.fly.adrenaline.BuildConfig;
-import net.minecraft.client.gui.screens.LoadingOverlay;
-import net.minecraft.client.gui.screens.Overlay;
-import net.minecraft.client.gui.screens.Screen;
-import net.fly.adrenaline.client.WorldDeletion;
 import net.fly.adrenaline.client.BackgroundWorldSave;
+import net.fly.adrenaline.client.WorldCreationContextWaiter;
+import net.fly.adrenaline.client.WorldDeletion;
+import net.fly.adrenaline.client.WorldgenBenchmark;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.EarlyWorldEntry;
 import net.fly.adrenaline.util.WorldLoadCancellation;
 import net.fly.adrenaline.util.WorldgenChunkPreview;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.server.WorldStem;
@@ -35,30 +32,22 @@ public class MixinMinecraft {
 
     @Shadow private IntegratedServer singleplayerServer;
     @Shadow private boolean isLocalServer;
-    @Shadow private Overlay overlay;
 
     @WrapMethod(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V")
     private void adrenaline$finishPreparationBeforeDisconnect(Screen screen, boolean transferring, Operation<Void> original) {
-        BackgroundWorldgenWarmup.runWorldTransition((Minecraft) (Object) this, () -> original.call(screen, transferring));
-    }
-
-    @Inject(method = "setOverlay", at = @At("HEAD"), cancellable = true)
-    private void adrenaline$keepBlockingWarmupOverlay(Overlay overlay, CallbackInfo ci) {
-        if (overlay == null && this.overlay instanceof LoadingOverlay && BackgroundWorldgenWarmup.shouldKeepStartupOverlay((Minecraft) (Object) this)) {
-            ci.cancel();
-        }
+        WorldCreationContextWaiter.runWorldTransition((Minecraft) (Object) this, () -> original.call(screen, transferring));
     }
 
     @Inject(method = "doWorldLoad", at = @At("HEAD"))
     private void adrenaline$resetWorldLoadCancellation(LevelStorageSource.LevelStorageAccess storageAccess, PackRepository packRepository,
             WorldStem worldStem, boolean newWorld, CallbackInfo ci) {
         String levelId = storageAccess.getLevelId();
-        BackgroundWorldgenWarmup.beforeWorldLoad((Minecraft) (Object) this, levelId);
+        WorldCreationContextWaiter.beforeContextLoad((Minecraft) (Object) this);
         BackgroundWorldSave.awaitCompletion();
         if (BuildConfig.DEBUG) {
             WorldgenBenchmark.beforeWorldLoad(levelId);
         }
-        boolean internalWorld = BackgroundWorldgenWarmup.isWarmupLevel(levelId) || BuildConfig.DEBUG && WorldgenBenchmark.isBenchmarkLevel(levelId);
+        boolean internalWorld = BuildConfig.DEBUG && WorldgenBenchmark.isBenchmarkLevel(levelId);
         if (AdrenalineConfig.prepareWorldCreationContext() && !internalWorld && newWorld) {
             WorldCreationContextWaiter.beginWorldLoad();
             WorldCreationContextWaiter.consume();
@@ -75,7 +64,6 @@ public class MixinMinecraft {
 
     @Inject(method = "destroy", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;close()V"))
     private void adrenaline$finishWorldCleanupBeforeShutdown(CallbackInfo ci) {
-        BackgroundWorldgenWarmup.stop((Minecraft) (Object) this);
         BackgroundWorldSave.awaitCompletion();
         WorldDeletion.awaitCompletion();
     }
@@ -96,21 +84,16 @@ public class MixinMinecraft {
     }
 
     @Redirect(method = "doWorldLoad", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnect()V"))
-    private void adrenaline$preserveScreenDuringWarmup(Minecraft minecraft) {
-        if (!BackgroundWorldgenWarmup.isWarmupCall() && (!BuildConfig.DEBUG || !WorldgenBenchmark.isBenchmarkCall())) {
+    private void adrenaline$preserveScreenDuringBenchmark(Minecraft minecraft) {
+        if (!BuildConfig.DEBUG || !WorldgenBenchmark.isBenchmarkCall()) {
             minecraft.disconnect();
         }
     }
 
     @Inject(method = "doWorldLoad", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/atomic/AtomicReference;get()Ljava/lang/Object;", ordinal = 0), cancellable = true)
-    private void adrenaline$detachWarmupServer(CallbackInfo ci) {
+    private void adrenaline$detachBenchmarkServer(CallbackInfo ci) {
         if (BuildConfig.DEBUG && WorldgenBenchmark.isBenchmarkCall()) {
             WorldgenBenchmark.detachWorldLoad(this.singleplayerServer);
-            this.singleplayerServer = null;
-            this.isLocalServer = false;
-            ci.cancel();
-        } else if (BackgroundWorldgenWarmup.isWarmupCall()) {
-            BackgroundWorldgenWarmup.detachWorldLoad(this.singleplayerServer);
             this.singleplayerServer = null;
             this.isLocalServer = false;
             ci.cancel();
@@ -120,11 +103,10 @@ public class MixinMinecraft {
     @Inject(method = "doWorldLoad", at = @At("RETURN"))
     private void adrenaline$exitWorldLoad(LevelStorageSource.LevelStorageAccess access, PackRepository packs, WorldStem stem, boolean newWorld, CallbackInfo ci) {
         String levelId = access.getLevelId();
-        BackgroundWorldgenWarmup.exitWorldLoad(levelId);
         if (BuildConfig.DEBUG) {
             WorldgenBenchmark.exitWorldLoad(levelId);
         }
-        if (!BackgroundWorldgenWarmup.isWarmupLevel(levelId) && (!BuildConfig.DEBUG || !WorldgenBenchmark.isBenchmarkLevel(levelId)) && newWorld) {
+        if ((!BuildConfig.DEBUG || !WorldgenBenchmark.isBenchmarkLevel(levelId)) && newWorld) {
             WorldCreationContextWaiter.finishWorldLoad();
         }
     }

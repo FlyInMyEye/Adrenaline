@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Annuleerknop tonen",
   "gui.adrenaline.config.show_chunk_preview": "Terreinvoorbeeld",
   "gui.adrenaline.config.show_thread_visualizer": "Threadstatus tonen",
-  "gui.adrenaline.config.warmup_on_startup": "Opwarming van het opstarten",
   "gui.adrenaline.config.prepare_world_creation_context": "Context voor wereld maken voorbereiden",
   "gui.adrenaline.config.fast_terrain_loading": "Wereld betreden",
   "gui.adrenaline.config.start_beforehand": "Vooraf starten",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Toont de annuleerknop tijdens de eerste wereldgeneratie.",
   "tooltip.adrenaline.config.show_chunk_preview": "Vervangt voltooide blokvierkanten door een terreinvoorbeeld van bovenaf tijdens de eerste wereldgeneratie.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Toont de activiteit van generatiewerkthreads tijdens de eerste wereldgeneratie.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Bereidt de wereldgeneratie eenmaal per game-lancering voor. Wacht tot het opstarten is voltooid voordat het hoofdmenu verschijnt; Met Achtergrond kun je het menu gebruiken terwijl het werkt; Off slaat de warming-up over. Wijzigingen zijn van toepassing bij de volgende lancering.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Bereidt een schone Create World-context voor en gebruikt deze opnieuw om herhaaldelijk laden van datapakketten te voorkomen.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Uit houdt de normale toegang tot de wereld. On komt binnen zodra het eerste chunks arriveert bij het heropenen van werelden. Extreme slaat de wachttijd bij het laadterrein onmiddellijk over.",
   "tooltip.adrenaline.config.start_beforehand": "Toont een knop waarmee je de wereld betreedt zodra de eerste volledige chunk gereed is.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Erts en materialen",
   "gui.adrenaline.config.group.surface_rules": "Oppervlakteregels",
   "gui.adrenaline.config.group.surface_sampling": "Oppervlaktebemonstering",
-  "gui.adrenaline.config.group.storage": "Chunkopslag",
-  "gui.adrenaline.config.group.warmup": "Opwarming"
+  "gui.adrenaline.config.group.storage": "Chunkopslag"
 }

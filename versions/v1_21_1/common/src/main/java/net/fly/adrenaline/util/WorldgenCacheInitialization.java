@@ -4,15 +4,15 @@ import com.mojang.math.OctahedralGroup;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 
-public final class WorldgenWarmup {
+public final class WorldgenCacheInitialization {
 
-    private static boolean octahedralGroupsWarmed;
+    private static boolean octahedralGroupsInitialized;
 
-    private WorldgenWarmup() {
+    private WorldgenCacheInitialization() {
     }
 
-    public static synchronized void warmSharedCaches() {
-        if (octahedralGroupsWarmed) {
+    public static synchronized void initializeSharedCaches() {
+        if (octahedralGroupsInitialized) {
             return;
         }
 
@@ -24,6 +24,6 @@ public final class WorldgenWarmup {
                 group.rotate(frontAndTop);
             }
         }
-        octahedralGroupsWarmed = true;
+        octahedralGroupsInitialized = true;
     }
 }

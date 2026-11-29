@@ -34,7 +34,6 @@
   "gui.adrenaline.config.show_cancel_button": "Mostra pulsante Annulla",
   "gui.adrenaline.config.show_chunk_preview": "Anteprima del terreno",
   "gui.adrenaline.config.show_thread_visualizer": "Mostra stato dei thread",
-  "gui.adrenaline.config.warmup_on_startup": "Riscaldamento all'avvio",
   "gui.adrenaline.config.prepare_world_creation_context": "Prepara il contesto di creazione del mondo",
   "gui.adrenaline.config.fast_terrain_loading": "Ingresso nel mondo",
   "gui.adrenaline.config.start_beforehand": "Avvia in anticipo",
@@ -172,7 +171,6 @@
   "tooltip.adrenaline.config.show_cancel_button": "Mostra il pulsante Annulla durante la generazione iniziale del mondo.",
   "tooltip.adrenaline.config.show_chunk_preview": "Sostituisce i quadratini completati con un'anteprima del terreno dall'alto verso il basso durante la generazione iniziale del mondo.",
   "tooltip.adrenaline.config.show_thread_visualizer": "Mostra l’attività dei thread di generazione durante la generazione iniziale del mondo.",
-  "tooltip.adrenaline.config.warmup_on_startup": "Prepara la generazione del mondo una volta per il lancio del gioco. Attendi il completamento dell'avvio prima del menu principale; Lo sfondo ti consente di utilizzare il menu mentre funziona; Off salta il riscaldamento. Le modifiche verranno applicate al prossimo lancio.",
   "tooltip.adrenaline.config.prepare_world_creation_context": "Prepara e riutilizza un contesto Create World pulito per evitare caricamenti ripetuti del datapack.",
   "tooltip.adrenaline.config.fast_terrain_loading": "Disattivato mantiene l'accesso normale al mondo. Entra una volta arrivato il primo pezzo alla riapertura dei mondi. Extreme salta immediatamente l'attesa del caricamento del terreno.",
   "tooltip.adrenaline.config.start_beforehand": "Mostra un pulsante per entrare nel mondo quando il primo chunk completo è pronto.",
@@ -299,6 +297,5 @@
   "gui.adrenaline.config.group.ore": "Minerali e materiali",
   "gui.adrenaline.config.group.surface_rules": "Regole di superficie",
   "gui.adrenaline.config.group.surface_sampling": "Campionamento superficiale",
-  "gui.adrenaline.config.group.storage": "Archiviazione dei chunk",
-  "gui.adrenaline.config.group.warmup": "Riscaldamento"
+  "gui.adrenaline.config.group.storage": "Archiviazione dei chunk"
 }

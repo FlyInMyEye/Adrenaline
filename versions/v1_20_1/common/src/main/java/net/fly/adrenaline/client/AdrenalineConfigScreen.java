@@ -7,8 +7,8 @@ import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.client.AdrenalineSettings.Group;
 import net.fly.adrenaline.client.AdrenalineSettings.Setting;
 import net.fly.adrenaline.compat.ModBlacklist;
-import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.config.AdrenalineConfig.Data;
+import net.fly.adrenaline.config.AdrenalineConfig;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -131,7 +131,7 @@ public class AdrenalineConfigScreen extends Screen {
             .filter(setting -> setting.main)
             .sorted(java.util.Comparator.comparingInt(setting -> switch (setting.group) {
                 case SCHEDULING -> 0;
-                case STARTUP, WARMUP -> 1;
+                case STARTUP -> 1;
                 default -> 2;
             })).toList();
         for (Setting setting : settings) {
@@ -456,7 +456,7 @@ public class AdrenalineConfigScreen extends Screen {
         void update() {
             this.button.active = AdrenalineConfigScreen.this.minecraft.level == null
                 && AdrenalineConfigScreen.this.minecraft.getSingleplayerServer() == null
-                && !WorldgenBenchmark.isRunning() && !BackgroundWorldgenWarmup.isRunning() && !BackgroundWorldSave.isRunning();
+                && !WorldgenBenchmark.isRunning() && !WorldCreationContextWaiter.isPreparing() && !BackgroundWorldSave.isRunning();
         }
 
         @Override

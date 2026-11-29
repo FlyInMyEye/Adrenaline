@@ -72,10 +72,9 @@ final class AdrenalineSettings {
         settings.add(choice("incrementalSaveInterval", "incremental_save_interval", Group.SAVING, false, Impact.VARIABLE, List.of(0, 32, 64, 128, 256, 512), d -> d.incrementalSaveInterval, (d, v) -> d.incrementalSaveInterval = v));
         settings.add(toggle("skipSavingScreenAfterExit", "skip_saving_screen_after_exit", Group.SAVING, true, Impact.NONE, d -> d.skipSavingScreenAfterExit, (d, v) -> d.skipSavingScreenAfterExit = v).controlled(Optimization.BACKGROUND_SAVE));
         settings.add(integer("spawnZoneRadius", "spawn_zone_radius", Group.STARTUP, true, Impact.HIGH, 1, 30, d -> d.spawnZoneRadius, (d, v) -> d.spawnZoneRadius = v).controlled(Optimization.SPAWN_RADIUS, Optimization.SPAWN_WAIT));
-        settings.add(choice("warmupOnStartup", "warmup_on_startup", Group.WARMUP, true, Impact.VARIABLE, List.of(AdrenalineConfig.WarmupMode.ON, AdrenalineConfig.WarmupMode.NON_BLOCK, AdrenalineConfig.WarmupMode.OFF), Data::warmupMode, Data::setWarmupMode));
         settings.add(choice("fastTerrainLoadingMode", "fast_terrain_loading", Group.STARTUP, true, Impact.HIGH, List.of(AdrenalineConfig.FastTerrainLoadingMode.OFF, AdrenalineConfig.FastTerrainLoadingMode.ON, AdrenalineConfig.FastTerrainLoadingMode.EXTREME), Data::fastTerrainLoadingMode, Data::setFastTerrainLoadingMode).controlled(Optimization.SPAWN_WAIT, Optimization.TERRAIN_LOADING));
         settings.add(toggle("initialSpawnOptimization", "initial_spawn_optimization", Group.STARTUP, false, Impact.HIGH, d -> d.initialSpawnOptimization, (d, v) -> d.initialSpawnOptimization = v).controlled(Optimization.INITIAL_SPAWN, Optimization.SPAWN_WAIT));
-        settings.add(toggle("prepareWorldCreationContext", "prepare_world_creation_context", Group.WARMUP, false, Impact.HIGH, d -> d.prepareWorldCreationContext, (d, v) -> d.prepareWorldCreationContext = v));
+        settings.add(toggle("prepareWorldCreationContext", "prepare_world_creation_context", Group.STARTUP, false, Impact.HIGH, d -> d.prepareWorldCreationContext, (d, v) -> d.prepareWorldCreationContext = v));
         settings.add(toggle("showCancelButton", "show_cancel_button", Group.STARTUP, true, Impact.NONE, d -> d.showCancelButton, (d, v) -> d.showCancelButton = v));
         settings.add(toggle("showChunkPreview", "show_chunk_preview", Group.STARTUP, true, Impact.LOW, d -> d.showChunkPreview, (d, v) -> d.showChunkPreview = v));
         settings.add(choice("startBeforehand", "start_beforehand", Group.STARTUP, false, Impact.NONE, List.of(AdrenalineConfig.StartBeforehandMode.OFF, AdrenalineConfig.StartBeforehandMode.BORING, AdrenalineConfig.StartBeforehandMode.ON), d -> d.startBeforehand, (d, v) -> d.startBeforehand = v).controlled(Optimization.SPAWN_WAIT));
@@ -171,9 +170,6 @@ final class AdrenalineSettings {
         }
         if (value instanceof Enum<?> mode) {
             String name = mode.name().toLowerCase(java.util.Locale.ROOT);
-            if (key.equals("warmup_on_startup")) {
-                name = switch (name) { case "on" -> "blocking"; case "non_block" -> "background"; default -> name; };
-            }
             int color = switch (name) { case "off" -> 0xFF5555; case "on", "blocking" -> 0x55FF55; default -> 0xFFFF55; };
             return Component.translatable("gui.adrenaline.toggle." + name).withStyle(style -> style.withColor(color));
         }
@@ -197,7 +193,7 @@ final class AdrenalineSettings {
     }
 
     enum Group {
-        ALL, SCHEDULING, STAGES, TERRAIN, DENSITY, NOISE, INTERPOLATION, BIOMES, AQUIFERS, ORE, FEATURES, SURFACE_RULES, SURFACE_SAMPLING, STORAGE, SAVING, STARTUP, WARMUP, DIAGNOSTICS;
+        ALL, SCHEDULING, STAGES, TERRAIN, DENSITY, NOISE, INTERPOLATION, BIOMES, AQUIFERS, ORE, FEATURES, SURFACE_RULES, SURFACE_SAMPLING, STORAGE, SAVING, STARTUP, DIAGNOSTICS;
 
         Component title() {
             return Component.translatable("gui.adrenaline.config.group." + this.name().toLowerCase(java.util.Locale.ROOT));
