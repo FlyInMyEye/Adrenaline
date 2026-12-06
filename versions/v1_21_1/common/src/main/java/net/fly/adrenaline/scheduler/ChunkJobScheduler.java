@@ -12,9 +12,11 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.status.ChunkStep;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
+import net.fly.adrenaline.compat.StreamsWorldgenCompat;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.scheduler.GenerationJob.WaitReason;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 
 public final class ChunkJobScheduler extends GenerationScheduler {
 
@@ -58,7 +60,11 @@ public final class ChunkJobScheduler extends GenerationScheduler {
         if (level != null) {
             job.prioritizeNearest(level, chunk.getPos());
         }
-        this.submit(job);
+        ChunkPos pos = chunk.getPos();
+        CompletableFuture<?> dependency = step.targetStatus() == ChunkStatus.FEATURES && level != null
+            && level.dimension() == Level.OVERWORLD
+            ? StreamsWorldgenCompat.whenReady(level, pos.getMiddleBlockX(), pos.getMiddleBlockZ()) : null;
+        this.submit(job, dependency);
         return result;
     }
 

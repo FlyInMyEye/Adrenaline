@@ -24,6 +24,7 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:0.92.7+1.20.1"
     modImplementation 'maven.modrinth:flys-config-lib:vabRUNCH'
     modCompileOnly 'com.terraformersmc:modmenu:7.2.2'
+    modCompileOnly 'maven.modrinth:streams-reflowing:fPodpXtQ'
     include modImplementation('io.github.llamalad7:mixinextras-fabric:0.5.4')
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 }

@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
+import net.fly.adrenaline.compat.StreamsWorldgenCompat;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.scheduler.ChunkJob;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
@@ -25,6 +26,7 @@ import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -183,7 +185,9 @@ public class MixinChunkStatus {
         if (BuildConfig.DEBUG) {
             WorldgenStageStats.finishSchedulingWork(schedulingWork);
         }
-        ChunkJobScheduler.get().submit(job);
+        CompletableFuture<?> dependency = level.dimension() == Level.OVERWORLD
+            ? StreamsWorldgenCompat.whenReady(level, centerPos.getMiddleBlockX(), centerPos.getMiddleBlockZ()) : null;
+        ChunkJobScheduler.get().submit(job, dependency);
 
         return result;
     }

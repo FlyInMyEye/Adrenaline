@@ -73,6 +73,7 @@ dependencies {
     }
     implementation fg.deobf('maven.modrinth:flys-config-lib:aRuhlvi5')
     compileOnly fg.deobf('maven.modrinth:blueprint:xtEwbO0X')
+    compileOnly fg.deobf('maven.modrinth:streams-reflowing:E2kHhZal')
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 

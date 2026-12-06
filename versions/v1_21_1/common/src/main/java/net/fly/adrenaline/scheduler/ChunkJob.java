@@ -145,6 +145,7 @@ public final class ChunkJob extends GenerationJob {
             WorldgenStageStats.addWaitingInterval(this.waitingPos, this.waitingStatus, this.waitingReason, this.waitingStartedNanos, now);
         }
         this.waitingReason = switch (reason) {
+            case DEPENDENCY -> WaitingReason.DEPENDENCY;
             case FOOTPRINT_CONFLICT -> WaitingReason.FOOTPRINT_CONFLICT;
             case CAPACITY -> WaitingReason.CAPACITY;
             case EXECUTOR_QUEUE -> WaitingReason.EXECUTOR_QUEUE;

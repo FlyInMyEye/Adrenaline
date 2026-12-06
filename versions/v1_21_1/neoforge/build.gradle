@@ -49,6 +49,7 @@ neoForge {
 }
 
 dependencies {
+    compileOnly 'maven.modrinth:streams-reflowing:vbJ5meb8'
     compileOnly 'io.github.llamalad7:mixinextras-common:0.5.4'
     implementation "net.neoforged:neoforge:${neo_version}"
     implementation 'maven.modrinth:flys-config-lib:pZm3Ntve'

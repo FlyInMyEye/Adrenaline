@@ -4,6 +4,7 @@ import net.fly.adrenaline.scheduler.GenerationJob.WaitReason;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -23,6 +24,7 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
     private int runningCount;
     private final GenerationFootprints<GenerationJob> footprints = new GenerationFootprints<>();
     private final HashSet<GenerationJob> activeJobs = new HashSet<>();
+    private final HashSet<GenerationJob> dependencyJobs = new HashSet<>();
 
     private final GenerationTaskQueue<GenerationJob> capacityQueue = new GenerationTaskQueue<>();
 
@@ -89,7 +91,8 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
             return new int[0];
         }
         this.refreshPoolIfNeeded();
-        boolean waitingWork = this.pendingDependencies.get() > 0 || this.runningCount > 0 || this.footprints.waitingCount() > 0 || !this.capacityQueue.isEmpty();
+        boolean waitingWork = this.pendingDependencies.get() > 0 || !this.dependencyJobs.isEmpty()
+            || this.runningCount > 0 || this.footprints.waitingCount() > 0 || !this.capacityQueue.isEmpty();
         return this.workers.snapshot(waitingWork);
     }
 
@@ -153,6 +156,32 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
         }
     }
 
+    public synchronized void submit(GenerationJob job, CompletableFuture<?> dependency) {
+        if (dependency == null || dependency.isDone()) {
+            this.submit(job);
+            return;
+        }
+        if (this.cancelling) {
+            job.cancel();
+            return;
+        }
+        job.setSchedulerEpoch(this.epoch);
+        this.dependencyJobs.add(job);
+        job.transitionWaiting(WaitReason.DEPENDENCY);
+        dependency.whenComplete((value, error) -> this.dependencyCompleted(job));
+    }
+
+    private synchronized void dependencyCompleted(GenerationJob job) {
+        if (!this.dependencyJobs.remove(job)) {
+            return;
+        }
+        if (this.cancelling || job.schedulerEpoch() != this.epoch) {
+            job.cancel();
+            return;
+        }
+        this.submit(job);
+    }
+
     @Override
     public synchronized boolean begin(GenerationJob job) {
         if (this.cancelling || job.schedulerEpoch() != this.epoch) {
@@ -208,19 +237,21 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
         int pendingCount;
         int activeJobCount;
         synchronized (this) {
-            pendingCount = this.footprints.waitingCount() + this.capacityQueue.size();
-            jobsToCancel = new ArrayList<>(this.footprints.waitingCount() + this.capacityQueue.size() + this.activeJobs.size());
+            pendingCount = this.footprints.waitingCount() + this.capacityQueue.size() + this.dependencyJobs.size();
+            jobsToCancel = new ArrayList<>(pendingCount + this.activeJobs.size());
             this.footprints.copyWaitingTo(jobsToCancel);
             for (GenerationJob job : this.capacityQueue) {
                 jobsToCancel.add(job);
             }
             jobsToCancel.addAll(this.activeJobs);
+            jobsToCancel.addAll(this.dependencyJobs);
             activeJobCount = this.activeJobs.size();
             this.epoch++;
             this.cancelling = true;
             this.runningCount = 0;
             this.footprints.clear();
             this.capacityQueue.clear();
+            this.dependencyJobs.clear();
             this.pendingDependencies.set(0);
             notifyAll();
         }

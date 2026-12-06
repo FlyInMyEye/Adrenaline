@@ -158,6 +158,7 @@ public abstract class GenerationJob implements Runnable, GenerationTaskQueue.Ent
     }
 
     public enum WaitReason {
+        DEPENDENCY,
         FOOTPRINT_CONFLICT,
         CAPACITY,
         EXECUTOR_QUEUE
