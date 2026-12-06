@@ -8,6 +8,7 @@ import net.fly.adrenaline.worldgen.AdrenalineFastAquiferAccess;
 import net.fly.adrenaline.worldgen.AdrenalineFluidStatusAccess;
 import net.fly.adrenaline.worldgen.AdrenalineNativeAquiferAccess;
 import net.fly.adrenaline.worldgen.AquiferAirBounds;
+import net.fly.adrenaline.worldgen.GlobalFluidBounds;
 import net.fly.adrenaline.worldgen.SharedAquiferFluidStatuses;
 import java.nio.ByteBuffer;
 import java.util.IdentityHashMap;
@@ -139,6 +140,9 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
     private byte adrenaline$nativeGlobalFluidType;
 
     @Unique
+    private int adrenaline$nativeLavaCeiling = Integer.MAX_VALUE;
+
+    @Unique
     private boolean adrenaline$nativeGlobalFluidReady;
 
     @Unique
@@ -263,6 +267,7 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
         }
         int firstDryCell = AquiferAirBounds.firstDryCell(adrenaline$nativeFluidLevels.length, adrenaline$nativeMaximumFluidLevel, adrenaline$nativeGlobalFluidLevel,
             minGridX, minGridY, minGridZ, gridSizeX, gridSizeZ, x, z, minCellY, cellCountY);
+        if (((long) minCellY + firstDryCell) * 8L >= this.adrenaline$nativeLavaCeiling) return firstDryCell;
         for (int cell = cellCountY - 1; cell >= firstDryCell; cell--) {
             int baseY = (minCellY + cell) * 8;
             for (int dx = 0; dx < 4; dx++) {
@@ -331,12 +336,14 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
         }
         adrenaline$nativeGlobalFluidLevel = access.adrenaline$fluidLevel();
         adrenaline$nativeGlobalFluidType = (byte) material;
+        adrenaline$nativeLavaCeiling = GlobalFluidBounds.lavaCeiling(this.globalFluidPicker);
         adrenaline$nativeGlobalFluidReady = true;
         return true;
     }
 
     @Unique
     private byte adrenaline$nativeLavaType(int baseX, int baseY, int baseZ, int width, int height) {
+        if ((long) baseY - 1L >= this.adrenaline$nativeLavaCeiling) return 4;
         int lavaLevel = Math.min(-54, this.adrenaline$nativeGlobalFluidLevel);
         boolean matchesVanilla = true;
         boolean noLava = true;

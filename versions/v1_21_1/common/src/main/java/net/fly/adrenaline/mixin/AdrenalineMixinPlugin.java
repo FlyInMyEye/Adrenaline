@@ -5,6 +5,7 @@ import net.fly.adrenaline.compatdata.ModernFixCompat;
 import java.util.List;
 import java.util.Set;
 import net.fly.adrenaline.worldgen.SurfaceRuleHooks;
+import net.fly.adrenaline.compat.CapturedLambdaReturns;
 import net.fly.adrenaline.compat.LightLoadCompat;
 import net.fly.adrenaline.compat.MixinPlatform;
 import net.fly.adrenaline.compat.NoiseChunkBytecodePatches;
@@ -85,6 +86,7 @@ public final class AdrenalineMixinPlugin implements IMixinConfigPlugin {
             OreCandidateBytecode.apply(targetClass, mixinClassName);
         }
         SurfaceRuleHooks.capture(targetClass);
+        CapturedLambdaReturns.capture(targetClass);
         OptimizationTakeoverDetector.captureClaims(targetClass, mixinInfo);
         OptimizationTakeoverDetector.detectTakeovers(targetClass, MixinPlatform::mixinOwnerName);
     }
