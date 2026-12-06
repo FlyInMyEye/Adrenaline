@@ -65,7 +65,15 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
         MinecraftServer server = (MinecraftServer) (Object) this;
         DeferredSpawnSearch.reset();
         ChunkJobScheduler scheduler = ChunkJobScheduler.get();
-        server.managedBlock(scheduler::isDrained);
+        server.managedBlock(() -> {
+            if (scheduler.isDrained()) {
+                return true;
+            }
+            for (ServerLevel level : server.getAllLevels()) {
+                level.getChunkSource().pollTask();
+            }
+            return false;
+        });
         scheduler.resume();
         AdaptiveWorldgenWorkers.stop(server);
     }

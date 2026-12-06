@@ -182,7 +182,15 @@ public abstract class MixinMinecraftServer implements DeferredSpawnSearch.Access
         this.adrenaline$spawnSearch.reset();
         MinecraftServer server = (MinecraftServer) (Object) this;
         ChunkJobScheduler scheduler = ChunkJobScheduler.get();
-        server.managedBlock(scheduler::isDrained);
+        server.managedBlock(() -> {
+            if (scheduler.isDrained()) {
+                return true;
+            }
+            for (ServerLevel level : server.getAllLevels()) {
+                level.getChunkSource().pollTask();
+            }
+            return false;
+        });
         scheduler.resume();
         AdaptiveWorldgenWorkers.stop(server);
     }
