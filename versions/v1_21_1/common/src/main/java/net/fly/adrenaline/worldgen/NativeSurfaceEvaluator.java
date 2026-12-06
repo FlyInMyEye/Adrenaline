@@ -243,6 +243,11 @@ public final class NativeSurfaceEvaluator {
         return this.output.getInt(this.row * 12 + 8);
     }
 
+    public boolean simpleSpan(boolean biomes) {
+        return !this.unsafe && (this.output.getInt(this.row * 12 + 4) & 31
+            & ~(NativeSurfaceProgram.MINIMUM_INPUT | (biomes ? NativeSurfaceProgram.BIOME_INPUT : 0))) == 0;
+    }
+
     public boolean usesBiome() {
         return (this.output.getInt(this.row * 12 + 4) & (NativeSurfaceProgram.BIOME_INPUT | NativeSurfaceProgram.TEMPERATURE_INPUT)) != 0;
     }

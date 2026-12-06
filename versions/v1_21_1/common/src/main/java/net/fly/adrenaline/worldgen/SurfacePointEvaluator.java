@@ -27,6 +27,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.SurfaceRules;
@@ -178,7 +179,7 @@ public final class SurfacePointEvaluator {
             nativePlan.bind(program, api, generation.getMinGenY());
             evaluator.nativePlan = nativePlan;
         }
-        evaluator.rebind(SurfaceRulesContextFactory.createTryApplyHandle(original), null, null);
+        evaluator.rebind(SurfaceRulesContextFactory.createTryApplyHandle(original), cache.column, cache.defaultBlock);
         cache.transientEvaluator = evaluator;
         try {
             return (Object) FACTORY.invokeExact(evaluator);
@@ -249,6 +250,7 @@ public final class SurfacePointEvaluator {
         if (!AdrenalineConfig.surfaceColumnOptimizationsEnabled()) {
             return original;
         }
+        if (cache != null) cache.defaultBlock = defaultBlock;
         if (cache == null || !cache.knownRules(source) || !SectionPaletteBuilder.available()
             || chunk.getClass() != ProtoChunk.class || chunk.getPersistedStatus().isOrAfter(ChunkStatus.INITIALIZE_LIGHT)
             || (chunk.getMinBuildHeight() & 15) != 0 || (chunk.getHeight() & 15) != 0
@@ -262,19 +264,18 @@ public final class SurfacePointEvaluator {
             || SurfacePipelineCompatibility.hasBlockStorageHooks(LevelChunkSection.class)
             || SurfacePipelineCompatibility.hasBlockStorageHooks(PalettedContainer.class)
             || SurfacePipelineCompatibility.hasBlockStorageHooks(Heightmap.class)) {
-            return liveColumn(original, chunk, position, cache);
+            return liveColumn(original, system, chunk, position, cache);
         }
         for (LevelChunkSection section : chunk.getSections()) {
             if (section.getClass() != LevelChunkSection.class || section.getStates().getClass() != PalettedContainer.class) {
-                return liveColumn(original, chunk, position, cache);
+                return liveColumn(original, system, chunk, position, cache);
             }
         }
-        cache.defaultBlock = defaultBlock;
         cache.column = new FastSurfaceColumn(original, chunk, position, true);
         return cache.column;
     }
 
-    private static BlockColumn liveColumn(BlockColumn original, ChunkAccess chunk, MutableBlockPos position, Cache cache) {
+    private static BlockColumn liveColumn(BlockColumn original, SurfaceSystem system, ChunkAccess chunk, MutableBlockPos position, Cache cache) {
         if (cache == null || chunk.getClass() != ProtoChunk.class
             || original.getClass().getEnclosingClass() != SurfaceSystem.class
             || SurfacePipelineCompatibility.hasForeignHooks(original.getClass())
@@ -282,8 +283,13 @@ public final class SurfacePointEvaluator {
             || SurfacePipelineCompatibility.hasForeignHooks(net.minecraft.world.level.LevelHeightAccessor.class)) {
             return original;
         }
-        cache.column = new FastSurfaceColumn(original, chunk, position, false);
+        cache.column = new FastSurfaceColumn(original, chunk, position, false,
+            AdrenalineConfig.surfaceSpanOptimizationsEnabled() && SurfaceRuleHooks.canScanSurfaceLoop(system.getClass()), cache.columnScratch);
         return cache.column;
+    }
+
+    public static int nonStoneBelow(BlockColumn column, int y, int floor) {
+        return column instanceof FastSurfaceColumn fast ? fast.nonStoneBelow(y, floor) : y;
     }
 
     public static Evaluator spanEvaluator(Object rule) {
@@ -319,6 +325,10 @@ public final class SurfacePointEvaluator {
         private BlockState defaultBlock;
         private int spanTop;
         private int spanBottom;
+        private boolean allowLiveSpan;
+        private boolean biomeSpans;
+        private boolean liveSpan;
+        private int surfaceDepth;
 
         private Evaluator(SurfaceRulePlan plan, AdrenalineMixinSurfaceRulesContextApi context, SurfaceBiomeCache biomes, int minY) {
             this.plan = plan;
@@ -329,6 +339,17 @@ public final class SurfacePointEvaluator {
 
         private void rebind(MethodHandle original, FastSurfaceColumn blocks, BlockState defaultBlock) {
             this.original = original;
+            this.allowLiveSpan = AdrenalineConfig.surfaceSpanOptimizationsEnabled() && SurfaceRuleHooks.stableSurfaceInputs(this.context.getClass());
+            Cache cache = ACTIVE.get();
+            this.biomeSpans = this.allowLiveSpan && cache != null && cache.resolver != null
+                && this.context instanceof AdrenalineMixinSurfaceRulesContextMutable mutable
+                && (cache.cacheBiomes || mutable.adrenaline$getBiomeGetter() == cache.activeBiomeGetter
+                    && SurfaceRuleHooks.vanillaBiomeGetter(this.context.adrenaline$getSystem().getClass(), cache.activeBiomeGetter, cache.manager));
+            if (this.biomeSpans && !cache.cacheBiomes) {
+                var mutable = (AdrenalineMixinSurfaceRulesContextMutable) this.context;
+                this.biomes.rebind(mutable.adrenaline$getChunk(), cache.resolver);
+            }
+            this.liveSpan = false;
             this.blocks = AdrenalineConfig.surfaceSpanOptimizationsEnabled() && blocks != null && blocks.buffered() ? blocks : null;
             this.defaultBlock = defaultBlock;
             this.spanTop = 0;
@@ -387,14 +408,16 @@ public final class SurfacePointEvaluator {
             int above = this.context.adrenaline$getStoneDepthAbove();
             int below = this.context.adrenaline$getStoneDepthBelow();
             int water = this.context.adrenaline$getWaterHeight();
-            if (this.blocks != null && this.column && this.x == x && this.z == z && y <= this.top && y >= this.bottom
-                && y + above == this.stoneTop && y - below == this.stoneBottom && water == this.water) {
+            if ((this.blocks != null || this.liveSpan) && this.column && this.x == x && this.z == z && y <= this.top && y >= this.bottom
+                && y + above == this.stoneTop && y - below == this.stoneBottom && water == this.water
+                && (!this.liveSpan || this.context.adrenaline$getSurfaceDepth() == this.surfaceDepth)) {
                 return this.result;
             }
             if (!this.column || this.x != x || this.z != z) {
                 this.biomes.column(x, z);
                 this.column = true;
             }
+            this.liveSpan = false;
             this.x = x;
             this.z = z;
             this.top = y;
@@ -410,6 +433,12 @@ public final class SurfacePointEvaluator {
                 }
                 if (index >= -1) {
                     this.result = this.nativePlan.state(index);
+                    if (this.blocks == null && this.allowLiveSpan && this.nativePlan.simpleSpan(this.biomeSpans)) {
+                        this.liveSpan = true;
+                        this.surfaceDepth = this.context.adrenaline$getSurfaceDepth();
+                        this.bottom = this.nativePlan.bottom(y);
+                        if (this.nativePlan.usesBiome()) this.bottom = Math.max(this.bottom, this.biomes.certifiedBottom(y, this.bottom));
+                    }
                     if (this.blocks != null) {
                         this.bottom = this.nativePlan.bottom(y);
                         if (this.nativePlan.usesBiome()) {
@@ -504,6 +533,7 @@ public final class SurfacePointEvaluator {
         private SurfaceBiomeResolver resolverPool;
         private boolean cacheBiomes;
         private FastSurfaceColumn column;
+        private final SurfaceColumnScan.Scratch columnScratch = new SurfaceColumnScan.Scratch();
         private BlockState defaultBlock;
         private RandomState randomState;
         private Registry<Biome> biomes;
@@ -548,13 +578,15 @@ public final class SurfacePointEvaluator {
             Cache current = ACTIVE.get();
             try {
                 if (current != null && current.column != null) {
-                    current.column.finish();
+                    current.column.close();
                 }
             } finally {
                 if (current != null) {
                     current.nativePlan.clear();
                     if (current.transientEvaluator != null) {
                         current.transientEvaluator.nativePlan = null;
+                        current.transientEvaluator.blocks = null;
+                        current.transientEvaluator.original = null;
                     }
                     current.transientEvaluator = null;
                     current.activeSystem = null;

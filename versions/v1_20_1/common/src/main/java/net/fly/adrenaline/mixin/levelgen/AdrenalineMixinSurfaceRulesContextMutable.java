@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(targets = "net.minecraft.world.level.levelgen.SurfaceRules$Context")
 public interface AdrenalineMixinSurfaceRulesContextMutable {
 
+    @Accessor("chunk")
+    ChunkAccess adrenaline$getChunk();
+
     @Mutable
     @Accessor("chunk")
     void adrenaline$setChunk(ChunkAccess chunk);
@@ -22,6 +25,9 @@ public interface AdrenalineMixinSurfaceRulesContextMutable {
     @Mutable
     @Accessor("noiseChunk")
     void adrenaline$setNoiseChunk(NoiseChunk noiseChunk);
+
+    @Accessor("biomeGetter")
+    Function<BlockPos, Holder<Biome>> adrenaline$getBiomeGetter();
 
     @Mutable
     @Accessor("biomeGetter")

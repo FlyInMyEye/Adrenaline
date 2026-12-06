@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "compat.MixinZombieAwareness",
+    "MixinPalettedContainerRevision",
     "MixinChunkMap",
     "MixinChunkMapMaintenanceInvoker",
     "MixinGenerationChunkHolder",

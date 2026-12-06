@@ -8,7 +8,7 @@ import net.minecraft.world.level.chunk.BlockColumn;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-public final class FastSurfaceColumn implements BlockColumn {
+public final class FastSurfaceColumn implements BlockColumn, AutoCloseable {
 
     private final BlockColumn original;
     private final ChunkAccess chunk;
@@ -16,6 +16,8 @@ public final class FastSurfaceColumn implements BlockColumn {
     private final int minSection;
     private final MutableBlockPos position;
     private SurfaceColumnBuffer buffer;
+    private final SurfaceColumnScan scan;
+    private final SurfaceColumnWriter writer;
     private final Heightmap worldSurface;
     private final Heightmap oceanFloor;
     private final int minY;
@@ -26,6 +28,14 @@ public final class FastSurfaceColumn implements BlockColumn {
     private int floor;
 
     public FastSurfaceColumn(BlockColumn original, ChunkAccess chunk, MutableBlockPos position, boolean buffered) {
+        this(original, chunk, position, buffered, false);
+    }
+
+    public FastSurfaceColumn(BlockColumn original, ChunkAccess chunk, MutableBlockPos position, boolean buffered, boolean scan) {
+        this(original, chunk, position, buffered, scan, scan ? new SurfaceColumnScan.Scratch() : null);
+    }
+
+    FastSurfaceColumn(BlockColumn original, ChunkAccess chunk, MutableBlockPos position, boolean buffered, boolean scan, SurfaceColumnScan.Scratch scratch) {
         this.original = original;
         this.chunk = chunk;
         this.sections = chunk.getSections();
@@ -34,6 +44,8 @@ public final class FastSurfaceColumn implements BlockColumn {
         this.minY = chunk.getMinBuildHeight();
         this.maxY = chunk.getMaxBuildHeight();
         this.buffer = buffered ? new SurfaceColumnBuffer(this.sections, this.minY) : null;
+        this.scan = scan ? SurfaceColumnScan.create(this.sections, this.minY, scratch) : null;
+        this.writer = buffered ? null : SurfaceColumnWriter.create(original, chunk);
         this.worldSurface = buffered ? chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG) : null;
         this.oceanFloor = buffered ? chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG) : null;
     }
@@ -70,6 +82,7 @@ public final class FastSurfaceColumn implements BlockColumn {
             if (y < this.minY || y >= this.maxY) {
                 return Blocks.VOID_AIR.defaultBlockState();
             }
+            if (this.scan != null) return this.scan.get(this.position.getX(), y, this.position.getZ());
             LevelChunkSection section = this.sections[(y >> 4) - this.minSection];
             return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState()
                 : section.getBlockState(this.position.getX() & 15, y & 15, this.position.getZ() & 15);
@@ -81,7 +94,11 @@ public final class FastSurfaceColumn implements BlockColumn {
     @Override
     public void setBlock(int y, BlockState state) {
         if (this.buffer == null) {
-            this.original.setBlock(y, state);
+            int x = this.position.getX();
+            int z = this.position.getZ();
+            long before = this.scan == null ? 0 : this.scan.beforeWrite(y);
+            if (this.writer == null || !this.writer.set(this.position, y, state)) this.original.setBlock(y, state);
+            if (this.scan != null) this.scan.afterWrite(x, y, z, before);
             return;
         }
         if (y < this.minY || y >= this.maxY) {
@@ -107,6 +124,10 @@ public final class FastSurfaceColumn implements BlockColumn {
         if (!state.getFluidState().isEmpty()) {
             this.chunk.markPosForPostprocessing(this.position.setY(y));
         }
+    }
+
+    public int nonStoneBelow(int y, int floor) {
+        return this.scan == null ? y : this.scan.nonStoneBelow(this.position.getX(), y, this.position.getZ(), floor);
     }
 
     public int defaultBottom(int y, int limit, BlockState defaultBlock) {
@@ -160,6 +181,15 @@ public final class FastSurfaceColumn implements BlockColumn {
             this.buffer.store();
             this.buffer.commit();
             this.chunk.initializeLightSources();
+        }
+    }
+
+    @Override
+    public void close() {
+        try {
+            this.finish();
+        } finally {
+            if (this.scan != null) this.scan.close();
         }
     }
 }

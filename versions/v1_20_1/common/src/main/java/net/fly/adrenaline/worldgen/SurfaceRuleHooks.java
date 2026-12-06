@@ -2,14 +2,25 @@ package net.fly.adrenaline.worldgen;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.BlockColumn;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
@@ -24,6 +35,8 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 public final class SurfaceRuleHooks {
 
+    private static final Map<String, Map<String, Set<Handle>>> BIOME_GETTERS = new ConcurrentHashMap<>();
+    private static final Set<String> SCANNABLE_SURFACE_LOOPS = ConcurrentHashMap.newKeySet();
     private static volatile Set<String> hooks;
     private static final Map<String, Set<String>> CALL_HOOKS = new ConcurrentHashMap<>();
     private static final Map<String, Set<String>> DECLARED_HOOKS = new ConcurrentHashMap<>();
@@ -119,7 +132,90 @@ public final class SurfaceRuleHooks {
             }
         } while (changed);
         CALL_HOOKS.put(type.name.replace('/', '.'), Set.copyOf(foreign));
+        for (MethodNode method : type.methods) {
+            if (hasUnmodifiedSurfaceLookahead(type.name, method, foreign)) SCANNABLE_SURFACE_LOOPS.add(type.name.replace('/', '.'));
+        }
+        captureBiomeGetters(type);
         if (context) hooks = Set.copyOf(foreign);
+    }
+
+    private static void captureBiomeGetters(ClassNode type) {
+        if (type.methods.stream().noneMatch(method -> method.name.contains("$adrenaline$bufferSurfaceColumn"))) return;
+        Map<String, Set<Handle>> factories = new HashMap<>();
+        for (MethodNode method : type.methods) {
+            for (var instruction : method.instructions) {
+                if (!(instruction instanceof InvokeDynamicInsnNode call)
+                    || !Type.getReturnType(call.desc).equals(Type.getType(Function.class))) continue;
+                Set<Handle> handles = factories.computeIfAbsent(call.desc, ignored -> new HashSet<>());
+                boolean found = false;
+                for (Object argument : call.bsmArgs) {
+                    if (argument instanceof Handle handle) { handles.add(handle); found = true; }
+                }
+                if (!found) handles.add(new Handle(Opcodes.H_INVOKESTATIC, "java/lang/Object", "unknown", "()V", false));
+            }
+        }
+        factories.replaceAll((descriptor, handles) -> Set.copyOf(handles));
+        BIOME_GETTERS.put(type.name.replace('/', '.'), Map.copyOf(factories));
+    }
+
+    static boolean vanillaBiomeGetter(Class<?> system, Object getter, BiomeManager manager) {
+        Class<?> type = getter.getClass();
+        Map<String, Set<Handle>> factories = BIOME_GETTERS.get(system.getName());
+        if (factories == null || !type.isHidden() || type.getNestHost() != system) return false;
+        String factory = Type.getMethodDescriptor(Type.getType(Function.class), Type.getType(BiomeManager.class));
+        String target = Type.getMethodDescriptor(Type.getType(Holder.class), Type.getType(BlockPos.class));
+        Set<Handle> handles = factories.get(factory);
+        if (handles == null || handles.isEmpty()) return false;
+        for (Handle handle : handles) {
+            if (!handle.getOwner().equals(Type.getInternalName(BiomeManager.class)) || handle.getTag() != Opcodes.H_INVOKEVIRTUAL
+                || !handle.getDesc().equals(target)) return false;
+        }
+        try {
+            int captures = 0;
+            for (var field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) continue;
+                if (field.getType() != BiomeManager.class || !field.trySetAccessible() || field.get(getter) != manager) return false;
+                captures++;
+            }
+            return captures == 1;
+        } catch (IllegalAccessException | RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    static boolean stableSurfaceInputs(Class<?> type) {
+        Map<String, Set<String>> calls = CALL_TARGETS.get(type.getName());
+        String minimum = "adrenaline$getMinSurfaceLevel()I";
+        if (calls == null || !calls.containsKey(minimum) || hooked(type, minimum)) return false;
+        for (Method method : type.getDeclaredMethods()) {
+            if (method.getReturnType() == void.class && Arrays.equals(method.getParameterTypes(),
+                new Class<?>[] {int.class, int.class, int.class, int.class, int.class, int.class})) {
+                return !hooked(type, method.getName() + Type.getMethodDescriptor(method));
+            }
+        }
+        return false;
+    }
+
+    static boolean canScanSurfaceLoop(Class<?> type) {
+        return SCANNABLE_SURFACE_LOOPS.contains(type.getName());
+    }
+
+    private static boolean hasUnmodifiedSurfaceLookahead(String owner, MethodNode method, Set<String> foreign) {
+        if (foreign(method.visibleAnnotations) || foreign(method.invisibleAnnotations)) return false;
+        int start = -1;
+        int index = 0;
+        for (var instruction : method.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.owner.equals(owner)) {
+                if (call.name.contains("$adrenaline$skipStoneInLookahead")) start = index;
+                else if (start >= 0 && foreign.contains(call.name + call.desc)) return false;
+            }
+            if (start >= 0 && instruction instanceof JumpInsnNode jump && jump.getOpcode() == Opcodes.GOTO) {
+                int target = method.instructions.indexOf(jump.label);
+                if (target > start && target < index) return true;
+            }
+            index++;
+        }
+        return false;
     }
 
     public static boolean hooked(Class<?> type, String method) {
@@ -147,7 +243,7 @@ public final class SurfaceRuleHooks {
     public static boolean hasHolderValueHooks(Class<?> type) {
         for (Method method : net.minecraft.core.Holder.class.getMethods()) {
             if (method.getParameterCount() == 0 && method.getReturnType() == Object.class) {
-                return hooked(type, method.getName() + org.objectweb.asm.Type.getMethodDescriptor(method));
+                return hooked(type, method.getName() + Type.getMethodDescriptor(method));
             }
         }
         return true;
@@ -157,10 +253,10 @@ public final class SurfaceRuleHooks {
         for (Class<?> current = type; current != null; current = current.getSuperclass()) {
             Set<String> affected = CALL_HOOKS.get(current.getName());
             for (Method method : current.getDeclaredMethods()) {
-                if (method.getReturnType() != java.util.Optional.class
-                    || !java.util.Arrays.equals(method.getParameterTypes(), new Class<?>[]{net.minecraft.util.RandomSource.class})) continue;
+                if (method.getReturnType() != Optional.class
+                    || !Arrays.equals(method.getParameterTypes(), new Class<?>[]{RandomSource.class})) continue;
                 if (affected != null) {
-                    if (affected.contains(method.getName() + org.objectweb.asm.Type.getMethodDescriptor(method))) return true;
+                    if (affected.contains(method.getName() + Type.getMethodDescriptor(method))) return true;
                 } else {
                     MixinMerged merged = method.getAnnotation(MixinMerged.class);
                     if (merged != null && !merged.mixin().startsWith("net.fly.adrenaline.mixin.")) return true;
@@ -180,9 +276,9 @@ public final class SurfaceRuleHooks {
         if (affected == null) return SurfacePipelineCompatibility.hasForeignHooks(type);
         for (Method method : type.getMethods()) {
             Class<?>[] parameters = method.getParameterTypes();
-            if ((parameters.length == 1 && parameters[0] == java.util.function.Predicate.class && method.getReturnType() == boolean.class
-                || parameters.length == 0 && method.getReturnType() == java.util.Optional.class)
-                && affected.contains(method.getName() + org.objectweb.asm.Type.getMethodDescriptor(method))) {
+            if ((parameters.length == 1 && parameters[0] == Predicate.class && method.getReturnType() == boolean.class
+                || parameters.length == 0 && method.getReturnType() == Optional.class)
+                && affected.contains(method.getName() + Type.getMethodDescriptor(method))) {
                 return true;
             }
         }
@@ -194,7 +290,7 @@ public final class SurfaceRuleHooks {
             for (Method method : current.getDeclaredMethods()) {
                 MixinMerged merged = method.getAnnotation(MixinMerged.class);
                 if (merged != null && !merged.mixin().startsWith("net.fly.adrenaline.mixin.") && !forwarder(method)
-                    && !SEQUENCES.getOrDefault(current.getName(), Set.of()).contains(method.getName() + org.objectweb.asm.Type.getMethodDescriptor(method))) {
+                    && !SEQUENCES.getOrDefault(current.getName(), Set.of()).contains(method.getName() + Type.getMethodDescriptor(method))) {
                     return true;
                 }
             }

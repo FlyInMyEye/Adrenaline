@@ -68,7 +68,7 @@ public final class SurfaceBiomeCache implements Function<BlockPos, Holder<Biome>
     public int certifiedBottom(int y, int runBottom) {
         Holder<Biome> current = this.apply(this.lookup.set(this.x, y, this.z));
         int bottom = y;
-        int limit = Math.max(runBottom, y - 7);
+        int limit = Math.max(runBottom, this.source instanceof SurfaceBiomeResolver ? this.minY : y - 7);
         while (bottom > limit && this.apply(this.lookup.set(this.x, bottom - 1, this.z)) == current) {
             bottom--;
         }

@@ -155,6 +155,7 @@ public final class SectionPaletteBuilder {
                 storage = new SimpleBitStorage(bits, 4096, mapped);
             }
             ACCESS.data.set(target, ACCESS.constructor.newInstance(configuration, storage, palette));
+            if (target instanceof AdrenalinePaletteRevision revision) revision.adrenaline$invalidateReads();
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException(exception);
         }

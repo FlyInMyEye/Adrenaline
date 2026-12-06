@@ -38,6 +38,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -110,6 +111,15 @@ public abstract class MixinSurfaceSystem implements AdrenalineNativeSurfaceProgr
         Object rule = SurfacePointEvaluator.rule(source, context, generation, () -> original.call(source, context));
         spans.set(SurfacePointEvaluator.spanEvaluator(rule));
         return rule;
+    }
+
+    @ModifyVariable(method = "buildSurface", at = @At("STORE"), index = 30, require = 0, slice = @Slice(
+        from = @At(value = "FIELD", target = "Lnet/minecraft/world/level/dimension/DimensionType;WAY_BELOW_MIN_Y:I"),
+        to = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/BlockColumn;getBlock(I)Lnet/minecraft/world/level/block/state/BlockState;", ordinal = 1)
+    ))
+    @ControlsOptimization(value = Optimization.SURFACE_SPANS, local = true)
+    private int adrenaline$skipStoneInLookahead(int y, @Local BlockColumn column, @Local(index = 27) int floor) {
+        return SurfacePointEvaluator.nonStoneBelow(column, y, floor);
     }
 
     @WrapWithCondition(method = "buildSurface", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/SurfaceRules$Context;updateY(IIIIII)V"), require = 0)
