@@ -130,7 +130,23 @@ public final class FastSurfaceColumn implements BlockColumn, AutoCloseable {
         return this.scan == null ? y : this.scan.nonStoneBelow(this.position.getX(), y, this.position.getZ(), floor);
     }
 
+    boolean supportsLiveSpans() {
+        return this.buffer == null && this.scan != null;
+    }
+
+    int fillLive(int bottom, int top, BlockState state, BlockState expected) {
+        for (int y = top; y >= bottom; y--) {
+            if (this.getBlock(y) != expected) return y + 1;
+            this.setBlock(y, state);
+        }
+        return bottom;
+    }
+
     public int defaultBottom(int y, int limit, BlockState defaultBlock) {
+        if (this.buffer == null) {
+            return this.scan == null ? y : this.scan.defaultBottom(this.position.getX(), y, this.position.getZ(),
+                Math.max(limit, this.minY), defaultBlock);
+        }
         this.select();
         int bottom = y;
         while (bottom > limit && this.buffer.get(bottom - 1) == defaultBlock) {

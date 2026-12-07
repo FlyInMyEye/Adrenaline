@@ -125,6 +125,20 @@ final class SurfaceColumnScan {
         return y;
     }
 
+    int defaultBottom(int x, int y, int z, int limit, BlockState state) {
+        int bottom = y;
+        int column = (z & 15) * 16 + (x & 15);
+        while (bottom > limit) {
+            int section = (bottom - 1 - this.minY) >> 4;
+            if (section < 0 || section >= this.sections.length || this.masks(section) == null) return bottom;
+            int floor = Math.max(limit, this.minY + section * 16);
+            BlockState[] states = this.decoded[section];
+            while (bottom > floor && states[((bottom - 1) & 15) * 256 + column] == state) bottom--;
+            if (bottom > floor) return bottom;
+        }
+        return bottom;
+    }
+
     long beforeWrite(int y) {
         int section = (y - this.minY) >> 4;
         return section < 0 || section >= this.sections.length ? Long.MIN_VALUE : this.palettes[section].adrenaline$revision();

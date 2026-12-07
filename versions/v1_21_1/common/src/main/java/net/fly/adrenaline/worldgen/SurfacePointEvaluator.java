@@ -181,7 +181,8 @@ public final class SurfacePointEvaluator {
         evaluator.rebind(SurfaceRulesContextFactory.createTryApplyHandle(original), cache.column, cache.defaultBlock);
         cache.transientEvaluator = evaluator;
         try {
-            return (Object) FACTORY.invokeExact(evaluator);
+            cache.adapter = (Object) FACTORY.invokeExact(evaluator);
+            return cache.adapter;
         } catch (Throwable failure) {
             nativePlan.clear();
             return original;
@@ -293,8 +294,9 @@ public final class SurfacePointEvaluator {
 
     public static Evaluator spanEvaluator(Object rule) {
         Cache cache = ACTIVE.get();
-        return cache != null && cache.adapter == rule && cache.evaluator != null && cache.evaluator.blocks != null
-            ? cache.evaluator : null;
+        if (cache == null || cache.adapter != rule) return null;
+        Evaluator evaluator = cache.transientEvaluator != null ? cache.transientEvaluator : cache.evaluator;
+        return evaluator != null && (evaluator.blocks != null || evaluator.liveBlocks != null) ? evaluator : null;
     }
 
     public static boolean canCacheBiome(Object context) {
@@ -321,6 +323,7 @@ public final class SurfacePointEvaluator {
         private boolean cachedPoint;
         private int pointY;
         private FastSurfaceColumn blocks;
+        private FastSurfaceColumn liveBlocks;
         private BlockState defaultBlock;
         private int spanTop;
         private int spanBottom;
@@ -350,6 +353,10 @@ public final class SurfacePointEvaluator {
             }
             this.liveSpan = false;
             this.blocks = AdrenalineConfig.surfaceSpanOptimizationsEnabled() && blocks != null && blocks.buffered() ? blocks : null;
+            this.liveBlocks = this.allowLiveSpan && blocks != null && blocks.supportsLiveSpans() && this.nativePlan != null
+                && cache != null && cache.checkedRules
+                && !SurfacePipelineCompatibility.hasForeignHooks(this.context.getClass())
+                && !SurfacePipelineCompatibility.hasForeignHooks(this.context.adrenaline$getSystem().getClass()) ? blocks : null;
             this.defaultBlock = defaultBlock;
             this.spanTop = 0;
             this.spanBottom = 0;
@@ -375,7 +382,8 @@ public final class SurfacePointEvaluator {
 
         public BlockState tryApply(int x, int y, int z) {
             BlockState state = this.apply(x, y, z);
-            if (this.blocks == null) {
+            FastSurfaceColumn column = this.blocks != null ? this.blocks : this.liveSpan ? this.liveBlocks : null;
+            if (column == null) {
                 return state;
             }
             this.spanTop = y;
@@ -383,12 +391,19 @@ public final class SurfacePointEvaluator {
             if (this.x != x || this.z != z || this.top < y || this.bottom >= y || this.result != state) {
                 return state;
             }
-            this.spanBottom = this.blocks.defaultBottom(y, this.bottom, this.defaultBlock);
+            this.spanBottom = column.defaultBottom(y, this.bottom, this.defaultBlock);
             if (this.spanBottom == y) {
                 return state;
             }
             if (state != null) {
-                this.blocks.fill(this.spanBottom, y, state);
+                if (this.blocks != null) this.blocks.fill(this.spanBottom, y, state);
+                else {
+                    this.spanBottom = column.fillLive(this.spanBottom, y, state, this.defaultBlock);
+                    if (this.spanBottom > y) {
+                        this.spanBottom = y;
+                        return state;
+                    }
+                }
             }
             return null;
         }
@@ -426,9 +441,10 @@ public final class SurfacePointEvaluator {
             this.water = water;
             if (this.nativePlan != null) {
                 int index = this.nativePlan.evaluate(x, y, z);
-                if (this.nativePlan.unsafe() && this.blocks != null) {
-                    this.blocks.disableBuffering();
+                if (this.nativePlan.unsafe()) {
+                    if (this.blocks != null) this.blocks.disableBuffering();
                     this.blocks = null;
+                    this.liveBlocks = null;
                 }
                 if (index >= -1) {
                     this.result = this.nativePlan.state(index);
@@ -585,6 +601,7 @@ public final class SurfacePointEvaluator {
                     if (current.transientEvaluator != null) {
                         current.transientEvaluator.nativePlan = null;
                         current.transientEvaluator.blocks = null;
+                        current.transientEvaluator.liveBlocks = null;
                         current.transientEvaluator.original = null;
                     }
                     current.transientEvaluator = null;
@@ -607,6 +624,7 @@ public final class SurfacePointEvaluator {
                     current.biomesCache.clear();
                     if (current.evaluator != null) {
                         current.evaluator.blocks = null;
+                        current.evaluator.liveBlocks = null;
                         current.evaluator.original = null;
                         current.evaluator.result = null;
                     }
