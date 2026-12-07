@@ -400,6 +400,10 @@ public class AdrenalineConfig {
         return get().paletteResizeOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.PALETTE_RESIZE);
     }
 
+    public static boolean featurePlacementOptimizationsEnabled() {
+        return get().featurePlacementOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.FEATURE_PLACEMENT);
+    }
+
     public static boolean oreTargetOptimizationsEnabled() {
         return get().oreTargetOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.ORE_TARGETS);
     }
@@ -627,6 +631,7 @@ public class AdrenalineConfig {
         public boolean nativeGeodeFiltering = true;
         public boolean paletteResizeOptimizations = true;
         public boolean oreTargetOptimizations = true;
+        public boolean featurePlacementOptimizations = true;
         public boolean nativeAquiferBatching = true;
         public int nativeSettingsVersion = 1;
         public int settingsVersion;
@@ -716,6 +721,7 @@ public class AdrenalineConfig {
             this.nativeGeodeFiltering = other.nativeGeodeFiltering;
             this.paletteResizeOptimizations = other.paletteResizeOptimizations;
             this.oreTargetOptimizations = other.oreTargetOptimizations;
+            this.featurePlacementOptimizations = other.featurePlacementOptimizations;
             this.nativeAquiferBatching = other.nativeAquiferBatching;
             this.nativeSettingsVersion = other.nativeSettingsVersion;
             this.settingsVersion = other.settingsVersion;
@@ -776,6 +782,7 @@ public class AdrenalineConfig {
             this.nativeGeodeFiltering = false;
             this.paletteResizeOptimizations = false;
             this.oreTargetOptimizations = false;
+            this.featurePlacementOptimizations = false;
             this.nativeAquiferBatching = false;
             this.fastLegacyRandom = false;
         }

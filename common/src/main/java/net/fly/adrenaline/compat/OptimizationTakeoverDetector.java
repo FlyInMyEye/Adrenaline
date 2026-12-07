@@ -192,6 +192,7 @@ public final class OptimizationTakeoverDetector {
 
             if (controller == null) {
                 boolean followVanilla = claim.getValue().contains(OptimizationTakeoverRegistry.Optimization.BIOME_FIDDLE)
+                    || claim.getValue().contains(OptimizationTakeoverRegistry.Optimization.FEATURE_PLACEMENT)
                     || claim.getValue().contains(OptimizationTakeoverRegistry.Optimization.SURFACE_DEPTH_NOISE)
                     || claim.getValue().contains(OptimizationTakeoverRegistry.Optimization.SURFACE_BAND_NOISE);
                 controller = externalDependency(targetClass.name, targetMethod, methods, new HashSet<>(), followVanilla);
