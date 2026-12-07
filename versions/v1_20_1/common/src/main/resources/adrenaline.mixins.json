@@ -13,6 +13,7 @@
     "MixinChunkMapMaintenanceInvoker",
     "MixinChunkStorageAccessor",
     "MixinIOWorker",
+    "MixinEntityStorage",
     "MixinIOWorkerPendingStoreAccessor",
     "MixinRegionFileStorageInvoker",
     "MixinClimateParameterList",
