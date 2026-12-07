@@ -175,7 +175,7 @@ public final class SurfacePointEvaluator {
         NativeSurfaceEvaluator nativePlan = cache.nativePlan;
         Evaluator evaluator = new Evaluator(javaPlan, api, cache.biomesCache, generation.getMinGenY());
         if (program != null) {
-            nativePlan.bind(program, api, generation.getMinGenY());
+            nativePlan.bind(program, api, generation.getMinGenY(), stableColumnInputs(cache, source, api));
             evaluator.nativePlan = nativePlan;
         }
         evaluator.rebind(SurfaceRulesContextFactory.createTryApplyHandle(original), cache.column, cache.defaultBlock);
@@ -218,7 +218,8 @@ public final class SurfacePointEvaluator {
         }
         evaluator.nativePlan = null;
         if (program != null) {
-            cache.nativePlan.bind(program, contextApi, generation.getMinGenY(), cache.column != null && cache.column.buffered());
+            cache.nativePlan.bind(program, contextApi, generation.getMinGenY(), cache.column != null && cache.column.buffered()
+                || stableColumnInputs(cache, source, contextApi));
             evaluator.nativePlan = cache.nativePlan;
         } else if (AdrenalineConfig.surfaceOptimizationsEnabled()) {
             if (evaluator.plan == null) {
@@ -243,6 +244,13 @@ public final class SurfacePointEvaluator {
     public static Holder<Biome> biome(BiomeManager manager, BlockPos position) {
         Cache cache = ACTIVE.get();
         return AdrenalineConfig.surfaceBiomeOptimizationsEnabled() && cache != null && cache.manager == manager && cache.resolver != null ? cache.resolver.resolve(position) : null;
+    }
+
+    private static boolean stableColumnInputs(Cache cache, SurfaceRules.RuleSource source, AdrenalineMixinSurfaceRulesContextApi context) {
+        return AdrenalineConfig.surfaceSpanOptimizationsEnabled() && cache.knownRules(source)
+            && SurfaceRuleHooks.stableSurfaceInputs(context.getClass())
+            && !SurfacePipelineCompatibility.hasForeignHooks(context.getClass())
+            && !SurfacePipelineCompatibility.hasForeignHooks(context.adrenaline$getSystem().getClass());
     }
 
     public static BlockColumn column(BlockColumn original, SurfaceSystem system, ChunkAccess chunk, MutableBlockPos position, BlockState defaultBlock, SurfaceRules.RuleSource source) {

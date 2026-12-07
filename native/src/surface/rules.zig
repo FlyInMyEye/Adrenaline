@@ -167,14 +167,16 @@ fn bounded(span: usize, limit: i64) usize {
     return if (limit < 1) 1 else @min(span, @as(usize, @intCast(limit)));
 }
 
-pub fn column(_: ?*c.JNIEnv, _: c.jclass, program_address: c.jlong, program_length: c.jint, input_address: c.jlong, output_address: c.jlong, cache_address: c.jlong, count: c.jint, x: c.jint, z: c.jint) callconv(.c) c.jint {
+pub fn column(_: ?*c.JNIEnv, _: c.jclass, program_address: c.jlong, program_length: c.jint, output_address: c.jlong, cache_address: c.jlong,
+    count: c.jint, x: c.jint, z: c.jint, y: c.jint, above: c.jint, below: c.jint, water: c.jint, depth: c.jint, minimum: c.jint,
+    secondary: c.jdouble, biome: c.jint, available: c.jint, steep: c.jint, climate_id: c.jint,
+    temperature_x: c.jint, temperature_y: c.jint, temperature_z: c.jint) callconv(.c) c.jint {
     if (count == 0 or count < -4096 or count > 128 or program_length < 64 or program_length > 8 * 1024 * 1024) return -1;
-    if (program_address == 0 or input_address == 0 or output_address == 0 or cache_address == 0) return -1;
+    if (program_address == 0 or output_address == 0 or cache_address == 0) return -1;
     const program_bits: u64 = @bitCast(program_address);
-    const input_bits: u64 = @bitCast(input_address);
     const output_bits: u64 = @bitCast(output_address);
     const cache_bits: u64 = @bitCast(cache_address);
-    if ((program_bits | input_bits | output_bits | cache_bits) & 7 != 0) return -1;
+    if ((program_bits | output_bits | cache_bits) & 7 != 0) return -1;
     const length: usize = @intCast(if (count < 0) -count else count);
     const pcap: usize = @intCast(program_length);
     const p: [*]const i32 = @ptrFromInt(program_bits);
@@ -213,7 +215,6 @@ pub fn column(_: ?*c.JNIEnv, _: c.jclass, program_address: c.jlong, program_leng
         }
     }
     const program = Program{ .bytes = raw[0..pcap], .nodes = nodes[0..node_count], .randoms = randoms[0..random_count], .noises = noises[0..noise_count], .simplexes = simplexes[0..simplex_count], .climates = climates[0..climate_count], .indices = indices[0..index_count] };
-    const input: *const Request = @ptrFromInt(input_bits);
     const output: [*]Result = @ptrFromInt(output_bits);
     if (cache.program != program_bits or cache.x != x or cache.z != z) {
         cache.program = program_bits;
@@ -222,7 +223,9 @@ pub fn column(_: ?*c.JNIEnv, _: c.jclass, program_address: c.jlong, program_leng
         @memset(&cache.noise_valid, 0);
         cache.simplex_valid = 0;
     }
-    const base = input.*;
+    const base = Request{ .y = y, .above = above, .below = below, .water = water, .depth = depth, .minimum = minimum,
+        .secondary = secondary, .biome = biome, .reserved = available, .steep = steep, .climate = climate_id,
+        .temperature_x = temperature_x, .temperature_y = temperature_y, .temperature_z = temperature_z, .padding = 0 };
     if (base.biome < 0 or base.biome >= entry_count) return -1;
     const entry = p[16 + @as(usize, @intCast(base.biome))];
     var produced: usize = 0;

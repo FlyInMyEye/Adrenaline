@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class NativeSurfaceEvaluator {
 
     private static final int CAPACITY = 8;
-    private final ByteBuffer input = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder());
     private final ByteBuffer output = ByteBuffer.allocateDirect(CAPACITY * 12).order(ByteOrder.nativeOrder());
     private final ByteBuffer cache = ByteBuffer.allocateDirect(16384).order(ByteOrder.nativeOrder());
     private NativeSurfaceProgram program;
@@ -28,9 +27,20 @@ public final class NativeSurfaceEvaluator {
     private boolean failed;
     private boolean spans;
     private boolean unsafe;
-    private long inputAddress;
     private long outputAddress;
     private long cacheAddress;
+    private int inputAbove;
+    private int inputBelow;
+    private int inputWater;
+    private int inputDepth;
+    private int inputMinimum;
+    private double inputSecondary;
+    private int inputBiome;
+    private int inputSteep;
+    private int inputTemperature;
+    private int inputTemperatureX;
+    private int inputTemperatureY;
+    private int inputTemperatureZ;
     private int columnAvailable;
     private int temperatureX;
     private int temperatureY;
@@ -69,12 +79,11 @@ public final class NativeSurfaceEvaluator {
                 bound = false;
             }
         }
-        if (this.inputAddress == 0L) {
-            this.inputAddress = NativeSurfaceSampler.address(this.input);
+        if (this.outputAddress == 0L) {
             this.outputAddress = NativeSurfaceSampler.address(this.output);
             this.cacheAddress = NativeSurfaceSampler.address(this.cache);
         }
-        this.failed = !bound || this.inputAddress == 0L || this.outputAddress == 0L || this.cacheAddress == 0L || program.address() == 0L;
+        this.failed = !bound || this.outputAddress == 0L || this.cacheAddress == 0L || program.address() == 0L;
     }
 
     public int evaluate(int x, int y, int z) {
@@ -104,8 +113,8 @@ public final class NativeSurfaceEvaluator {
         int selected = 0;
         while (selected < this.count && y < this.output.getInt(selected * 12 + 8)) selected++;
         if (this.x == x && this.z == z && currentRow >= 0 && selected < this.count
-            && this.input.getInt(4) + currentRow == above && this.input.getInt(8) - currentRow == below
-            && this.input.getInt(12) == water && this.input.getInt(16) == depth) {
+            && this.inputAbove + currentRow == above && this.inputBelow - currentRow == below
+            && this.inputWater == water && this.inputDepth == depth) {
             int used = this.output.getInt(selected * 12 + 4);
             boolean matches = true;
             inputs:
@@ -114,28 +123,28 @@ public final class NativeSurfaceEvaluator {
                     case 1 -> {
                         biome = this.biome();
                         available |= NativeSurfaceProgram.BIOME_INPUT;
-                        if (this.input.getInt(32) != biome) { matches = false; break inputs; }
+                        if (this.inputBiome != biome) { matches = false; break inputs; }
                     }
                     case 2 -> {
                         if ((available & NativeSurfaceProgram.MINIMUM_INPUT) == 0) minimum = this.context.adrenaline$getMinSurfaceLevel();
                         available |= NativeSurfaceProgram.MINIMUM_INPUT;
-                        if (this.input.getInt(20) != minimum) { matches = false; break inputs; }
+                        if (this.inputMinimum != minimum) { matches = false; break inputs; }
                     }
                     case 3 -> {
                         if ((available & NativeSurfaceProgram.SECONDARY_INPUT) == 0) secondary = this.context.adrenaline$getSurfaceSecondary();
                         available |= NativeSurfaceProgram.SECONDARY_INPUT;
-                        if (Double.doubleToRawLongBits(this.input.getDouble(24)) != Double.doubleToRawLongBits(secondary)) { matches = false; break inputs; }
+                        if (Double.doubleToRawLongBits(this.inputSecondary) != Double.doubleToRawLongBits(secondary)) { matches = false; break inputs; }
                     }
                     case 4 -> {
                         if ((available & NativeSurfaceProgram.STEEP_INPUT) == 0) steep = this.steepTest.getAsBoolean() ? 1 : 0;
                         available |= NativeSurfaceProgram.STEEP_INPUT;
-                        if (this.input.getInt(40) != steep) { matches = false; break inputs; }
+                        if (this.inputSteep != steep) { matches = false; break inputs; }
                     }
                     case 5 -> {
                         temperature = this.temperature(x, y, z);
                         available |= NativeSurfaceProgram.TEMPERATURE_INPUT;
-                        if (this.input.getInt(44) != temperature || this.input.getInt(48) != this.temperatureX
-                            || this.input.getInt(52) - currentRow != this.temperatureY || this.input.getInt(56) != this.temperatureZ) { matches = false; break inputs; }
+                        if (this.inputTemperature != temperature || this.inputTemperatureX != this.temperatureX
+                            || this.inputTemperatureY - currentRow != this.temperatureY || this.inputTemperatureZ != this.temperatureZ) { matches = false; break inputs; }
                     }
                     default -> { }
                 }
@@ -182,13 +191,23 @@ public final class NativeSurfaceEvaluator {
                 biome = this.lastBiomeId;
                 supplied |= NativeSurfaceProgram.BIOME_INPUT;
             }
-            this.input.clear();
-            this.input.putInt(y).putInt(above).putInt(below).putInt(water).putInt(depth).putInt(minimum)
-                .putDouble(secondary).putInt(biome).putInt(supplied).putInt(steep).putInt(temperature)
-                .putInt(this.temperatureX).putInt(this.temperatureY).putInt(this.temperatureZ).putInt(0);
+            this.inputAbove = above;
+            this.inputBelow = below;
+            this.inputWater = water;
+            this.inputDepth = depth;
+            this.inputMinimum = minimum;
+            this.inputSecondary = secondary;
+            this.inputBiome = biome;
+            this.inputSteep = steep;
+            this.inputTemperature = temperature;
+            this.inputTemperatureX = this.temperatureX;
+            this.inputTemperatureY = this.temperatureY;
+            this.inputTemperatureZ = this.temperatureZ;
             int requested = Math.max(1, (int) Math.min(4096, Math.min((long) below, (long) y - this.minY + 1)));
-            int length = NativeSurfaceSampler.column(this.program, this.input, this.inputAddress, this.output, this.outputAddress, this.cache, this.cacheAddress, -requested, x, z);
-            if (length < 1) {
+            int length = NativeSurfaceSampler.column(this.program, this.output, this.outputAddress, this.cache, this.cacheAddress,
+                -requested, x, z, y, above, below, water, depth, minimum, secondary, biome, supplied, steep, temperature,
+                this.temperatureX, this.temperatureY, this.temperatureZ);
+            if (length < 1 || length > CAPACITY) {
                 this.failed = true;
                 return NativeSurfaceProgram.FALLBACK;
             }
