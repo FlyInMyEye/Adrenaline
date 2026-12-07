@@ -152,6 +152,10 @@ public final class NativeDensityProgram {
                 }
                 sampled = this.cellInput;
                 DensityFunction source = this.inputs[0].source;
+                if (zeroBeardifier(source, grid)) {
+                    provider.forIndex(count - 1);
+                    return Preparation.DRY_AIR;
+                }
                 boolean dryAir = true;
                 for (int j = 0; j < count; j++) {
                     double value = source.compute(provider.forIndex(j));
@@ -177,6 +181,11 @@ public final class NativeDensityProgram {
                     for (int j = 0; j < count; j++) {
                         this.inputValues.putDouble(j * Double.BYTES, sampled[j]);
                     }
+                } else if (zeroBeardifier(input.source, grid)) {
+                    for (int j = 0; j < count; j++) {
+                        this.inputValues.putDouble(offset + j * Double.BYTES, 0.0D);
+                    }
+                    provider.forIndex(count - 1);
                 } else {
                     for (int j = 0; j < count; j++) {
                         this.inputValues.putDouble(offset + j * Double.BYTES, input.source.compute(provider.forIndex(j)));
@@ -186,6 +195,16 @@ public final class NativeDensityProgram {
         }
         this.prepare();
         return Preparation.READY;
+    }
+
+    private static boolean zeroBeardifier(DensityFunction source, AdrenalineCellGridAccess grid) {
+        if (!(source instanceof AdrenalineEmptyBeardifierAccess beardifier)) return false;
+        int x = grid.adrenaline$getCellStartBlockX();
+        int y = grid.adrenaline$getCellStartBlockY();
+        int z = grid.adrenaline$getCellStartBlockZ();
+        int width = grid.adrenaline$getCellWidth();
+        return beardifier.adrenaline$isZeroInBox(x, y, z, x + width - 1,
+            y + grid.adrenaline$getCellHeight() - 1, z + width - 1);
     }
 
     public boolean prepareSlice(DensityFunction.ContextProvider provider, int count) {

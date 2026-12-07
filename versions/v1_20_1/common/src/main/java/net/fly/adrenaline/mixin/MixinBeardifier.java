@@ -3,6 +3,7 @@ package net.fly.adrenaline.mixin;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import net.fly.adrenaline.compat.ControlsOptimization;
+import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.worldgen.AdrenalineCompiledBeardifierAccess;
@@ -107,6 +108,44 @@ public abstract class MixinBeardifier implements AdrenalineCompiledBeardifierAcc
         }
 
         return value;
+    }
+
+    @Override
+    public boolean adrenaline$isZeroInBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        if (((Object) this).getClass() != Beardifier.class || !AdrenalineConfig.beardifierOptimizationsEnabled()
+            || SurfacePipelineCompatibility.hasForeignHooks(Beardifier.class)
+            || minX < -0x10000000 || minY < -0x10000000 || minZ < -0x10000000
+            || maxX > 0x10000000 || maxY > 0x10000000 || maxZ > 0x10000000
+            || minX > maxX || minY > maxY || minZ > maxZ) return false;
+        this.adrenaline$initCaches();
+        for (Beardifier.Rigid piece : this.adrenaline$pieces) {
+            switch (piece.terrainAdjustment()) {
+                case NONE -> { continue; }
+                case BURY, BEARD_THIN, BEARD_BOX -> { }
+                default -> { return false; }
+            }
+            BoundingBox box = piece.box();
+            long groundY = (long) box.minY() + piece.groundLevelDelta();
+            if (box.minX() < -0x10000000 || box.minY() < -0x10000000 || box.minZ() < -0x10000000
+                || box.maxX() > 0x10000000 || box.maxY() > 0x10000000 || box.maxZ() > 0x10000000
+                || Math.abs(groundY) > 0x10000000L || box.minX() > box.maxX()
+                || box.minY() > box.maxY() || box.minZ() > box.maxZ()) return false;
+            if (maxX >= (long) box.minX() - 12 && minX <= (long) box.maxX() + 12
+                && maxZ >= (long) box.minZ() - 12 && minZ <= (long) box.maxZ() + 12
+                && maxY >= Math.min(box.minY(), groundY) - 12
+                && minY <= Math.max(box.maxY(), groundY) + 12) return false;
+        }
+        for (JigsawJunction junction : this.adrenaline$junctions) {
+            int x = junction.getSourceX();
+            int y = junction.getSourceGroundY();
+            int z = junction.getSourceZ();
+            if (Math.abs((long) x) > 0x10000000L || Math.abs((long) y) > 0x10000000L
+                || Math.abs((long) z) > 0x10000000L) return false;
+            if (maxX >= (long) x - 12 && minX <= (long) x + 12
+                && maxY >= (long) y - 12 && minY <= (long) y + 12
+                && maxZ >= (long) z - 12 && minZ <= (long) z + 12) return false;
+        }
+        return true;
     }
 
     @Override
