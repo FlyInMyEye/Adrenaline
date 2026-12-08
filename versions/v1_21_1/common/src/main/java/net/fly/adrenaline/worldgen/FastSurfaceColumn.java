@@ -96,9 +96,8 @@ public final class FastSurfaceColumn implements BlockColumn, AutoCloseable {
         if (this.buffer == null) {
             int x = this.position.getX();
             int z = this.position.getZ();
-            long before = this.scan == null ? 0 : this.scan.beforeWrite(y);
             if (this.writer == null || !this.writer.set(this.position, y, state)) this.original.setBlock(y, state);
-            if (this.scan != null) this.scan.afterWrite(x, y, z, before);
+            if (this.scan != null) this.scan.afterWrite(x, y, z);
             return;
         }
         if (y < this.minY || y >= this.maxY) {

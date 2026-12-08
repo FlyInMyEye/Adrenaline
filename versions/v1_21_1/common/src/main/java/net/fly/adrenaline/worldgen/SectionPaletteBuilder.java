@@ -1,5 +1,6 @@
 package net.fly.adrenaline.worldgen;
 
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -24,6 +25,8 @@ import net.minecraft.world.level.chunk.PalettedContainerRO;
 public final class SectionPaletteBuilder {
 
     private static final Access ACCESS = access();
+    private static final boolean SIMPLE_SCAN = scanStorage(SimpleBitStorage.class);
+    private static final boolean ZERO_SCAN = scanStorage(ZeroBitStorage.class);
     private static final ThreadLocal<int[]> PACK_IDS = ThreadLocal.withInitial(() -> new int[4096]);
 
     private SectionPaletteBuilder() {
@@ -81,6 +84,60 @@ public final class SectionPaletteBuilder {
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException(exception);
         }
+    }
+
+    static boolean scan(PalettedContainer<BlockState> source, BlockState[] decoded, int[] masks) {
+        try {
+            Object data = ACCESS.data.get(source);
+            BitStorage storage = (BitStorage) ACCESS.storage.invoke(data);
+            @SuppressWarnings("unchecked")
+            Palette<BlockState> palette = (Palette<BlockState>) ACCESS.palette.invoke(data);
+            int size = palette.getSize();
+            if (size > 256) return false;
+            if (storage.getClass() == ZeroBitStorage.class && ZERO_SCAN) {
+                BlockState state = palette.valueFor(0);
+                Arrays.fill(decoded, state);
+                Arrays.fill(masks, state.isAir() || !state.getFluidState().isEmpty() ? 65535 : 0);
+                return true;
+            }
+            int bits = storage.getBits();
+            if (storage.getClass() != SimpleBitStorage.class || bits < 1 || bits > 32
+                || !SIMPLE_SCAN) return false;
+            BlockState[] states = new BlockState[size];
+            boolean[] nonStone = new boolean[size];
+            for (int id = 0; id < size; id++) {
+                BlockState state = palette.valueFor(id);
+                states[id] = state;
+                nonStone[id] = state.isAir() || !state.getFluidState().isEmpty();
+            }
+            Arrays.fill(masks, 0);
+            long mask = (1L << bits) - 1;
+            int perWord = 64 / bits;
+            int index = 0;
+            for (long word : storage.getRaw()) {
+                int end = Math.min(index + perWord, 4096);
+                while (index < end) {
+                    int id = (int) (word & mask);
+                    decoded[index] = states[id];
+                    if (nonStone[id]) masks[index & 255] |= 1 << (index >> 8);
+                    index++;
+                    word >>>= bits;
+                }
+            }
+            return true;
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private static boolean scanStorage(Class<?> type) {
+        for (Method method : type.getDeclaredMethods()) {
+            Class<?>[] parameters = method.getParameterTypes();
+            boolean unpack = method.getReturnType() == void.class && Arrays.equals(parameters, new Class<?>[] {int[].class});
+            boolean accessor = parameters.length == 0 && (method.getReturnType() == long[].class || method.getReturnType() == int.class);
+            if ((unpack || accessor) && SurfaceRuleHooks.hooked(type, method.getName() + MethodType.methodType(method.getReturnType(), parameters).descriptorString())) return false;
+        }
+        return true;
     }
 
     public static BlockState uniformState(PalettedContainer<BlockState> source) {

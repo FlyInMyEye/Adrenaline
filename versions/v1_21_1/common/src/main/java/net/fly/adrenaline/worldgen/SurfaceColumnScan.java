@@ -79,7 +79,16 @@ final class SurfaceColumnScan {
     private int[] masks(int section) {
         if (this.sections[section].getStates() != this.palettes[section]) return null;
         long revision = this.palettes[section].adrenaline$revision();
-        if (this.revisions[section] != revision) {
+        if (this.revisions[section] != revision) this.decode(section, revision);
+        return this.masks[section];
+    }
+
+    private void decode(int section, long revision) {
+        int[] masks = this.masks[section];
+        if (masks == null) this.masks[section] = masks = new int[256];
+        BlockState[] decoded = this.decoded[section];
+        if (decoded == null) this.decoded[section] = decoded = new BlockState[4096];
+        if (!SectionPaletteBuilder.scan(this.sections[section].getStates(), decoded, masks)) {
             this.states.clear();
             SectionPaletteBuilder.unpack(this.sections[section].getStates(), this.ids, this.states);
             boolean[] nonStone = new boolean[this.states.size()];
@@ -87,19 +96,14 @@ final class SurfaceColumnScan {
                 BlockState state = this.states.get(id);
                 nonStone[id] = state.isAir() || !state.getFluidState().isEmpty();
             }
-            int[] masks = this.masks[section];
-            if (masks == null) this.masks[section] = masks = new int[256];
-            else Arrays.fill(masks, 0);
-            BlockState[] decoded = this.decoded[section];
-            if (decoded == null) this.decoded[section] = decoded = new BlockState[4096];
+            Arrays.fill(masks, 0);
             for (int index = 0; index < 4096; index++) {
                 int id = this.ids[index];
                 decoded[index] = this.states.get(id);
                 if (nonStone[id]) masks[index & 255] |= 1 << (index >> 8);
             }
-            this.revisions[section] = revision;
         }
-        return this.masks[section];
+        this.revisions[section] = revision;
     }
 
     BlockState get(int x, int y, int z) {
@@ -139,17 +143,12 @@ final class SurfaceColumnScan {
         return bottom;
     }
 
-    long beforeWrite(int y) {
-        int section = (y - this.minY) >> 4;
-        return section < 0 || section >= this.sections.length ? Long.MIN_VALUE : this.palettes[section].adrenaline$revision();
-    }
-
-    void afterWrite(int x, int y, int z, long before) {
+    void afterWrite(int x, int y, int z) {
         int section = (y - this.minY) >> 4;
         if (section < 0 || section >= this.sections.length || this.masks[section] == null) return;
         long revision = this.palettes[section].adrenaline$revision();
         int target = (y & 15) * 256 + (z & 15) * 16 + (x & 15);
-        if (this.revisions[section] == before && revision == before + 1
+        if (revision == this.revisions[section] + 1
             && this.palettes[section].adrenaline$lastIndex() == target
             && this.palettes[section].adrenaline$lastValue() instanceof BlockState actual) {
             int column = (z & 15) * 16 + (x & 15);

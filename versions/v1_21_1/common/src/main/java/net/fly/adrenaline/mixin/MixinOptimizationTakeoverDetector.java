@@ -1,6 +1,8 @@
 package net.fly.adrenaline.mixin;
 
 import net.minecraft.server.level.ChunkMap;
+import net.minecraft.util.SimpleBitStorage;
+import net.minecraft.util.ZeroBitStorage;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -20,6 +22,6 @@ import net.minecraft.world.level.chunk.storage.IOWorker;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
 
-@Mixin(value = {NoiseBasedChunkGenerator.class, NoiseChunk.class, Aquifer.NoiseBasedAquifer.class, SurfaceSystem.class, Beardifier.class, ChunkMap.class, RandomState.class, NormalNoise.class, BlendedNoise.class, BiomeManager.class, Climate.ParameterList.class, PalettedContainer.class, ProtoChunk.class, Block.class, Blender.class, IOWorker.class, ChunkSerializer.class, ChunkTaskPriorityQueueSorter.class}, priority = 1)
+@Mixin(value = {NoiseBasedChunkGenerator.class, NoiseChunk.class, Aquifer.NoiseBasedAquifer.class, SurfaceSystem.class, Beardifier.class, ChunkMap.class, RandomState.class, NormalNoise.class, BlendedNoise.class, BiomeManager.class, Climate.ParameterList.class, PalettedContainer.class, ProtoChunk.class, Block.class, Blender.class, IOWorker.class, ChunkSerializer.class, ChunkTaskPriorityQueueSorter.class, SimpleBitStorage.class, ZeroBitStorage.class}, priority = 1)
 public class MixinOptimizationTakeoverDetector {
 }
