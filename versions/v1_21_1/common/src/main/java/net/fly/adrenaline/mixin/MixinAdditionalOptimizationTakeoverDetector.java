@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
     "net.minecraft.world.level.levelgen.RandomState$1",
     "net.minecraft.world.level.levelgen.feature.GeodeFeature",
     "net.minecraft.world.level.levelgen.feature.OreFeature",
+    "net.minecraft.world.level.levelgen.feature.TreeFeature",
     "net.minecraft.world.level.levelgen.placement.PlacedFeature",
     "net.minecraft.world.level.levelgen.placement.RepeatingPlacement",
     "net.minecraft.world.level.levelgen.placement.PlacementFilter",

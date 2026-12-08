@@ -31,6 +31,8 @@
   "tooltip.adrenaline.config.palette_resize_optimizations": "Reuses palette ID mappings when section storage grows and copies packed values in batches.",
   "gui.adrenaline.config.feature_placement_optimizations": "Feature placement",
   "tooltip.adrenaline.config.feature_placement_optimizations": "Reduces temporary allocations when placing features. Custom placement steps retain their original behavior.",
+  "gui.adrenaline.config.leaf_distance_optimizations": "Tree leaf updates",
+  "tooltip.adrenaline.config.leaf_distance_optimizations": "Reuses iteration state when updating leaf distances, preserving traversal and block writes.",
   "gui.adrenaline.config.ore_target_optimizations": "Ore replacement rules",
   "tooltip.adrenaline.config.ore_target_optimizations": "Caches deterministic ore replacement rules while preserving target order and random air-exposure checks. Custom rules keep their original behavior.",
   "gui.adrenaline.config.native_geode_filtering": "Native geode filtering",

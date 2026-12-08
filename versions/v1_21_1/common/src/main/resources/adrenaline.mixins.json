@@ -69,6 +69,7 @@
     "MixinNoiseChunkBlenderAllocation",
     "MixinGeodeFeature",
     "MixinOreFeature",
+    "MixinTreeFeature",
     "MixinPlacedFeature",
     "MixinRepeatingPlacementInvoker",
     "MixinPlacementFilterInvoker",
