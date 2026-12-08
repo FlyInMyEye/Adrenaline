@@ -43,7 +43,6 @@ public final class OreTargets implements Iterator<TargetBlockState> {
     private BlockState lastState;
     private Match lastMatch;
     private TargetBlockState[] current = EMPTY;
-    private BlockState currentState;
     private int cursor;
 
     private OreTargets(Lookup lookup) {
@@ -67,13 +66,8 @@ public final class OreTargets implements Iterator<TargetBlockState> {
         this.lastState = state;
         this.lastMatch = result;
         this.current = result.targets;
-        this.currentState = state;
         this.cursor = 0;
         return this;
-    }
-
-    public boolean selected(BlockState state, TargetBlockState target) {
-        return this.currentState == state && this.cursor > 0 && this.current[this.cursor - 1] == target;
     }
 
     @Override
