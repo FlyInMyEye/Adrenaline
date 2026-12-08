@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
@@ -64,9 +63,6 @@ public class MixinChunkMap {
 
     @Unique
     private int adrenaline$saveFlushDepth;
-
-    @Unique
-    private int adrenaline$processedUnloads;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void adrenaline$initializeSchedulingState(CallbackInfo ci) {
@@ -138,25 +134,15 @@ public class MixinChunkMap {
         }
     }
 
-    @Inject(method = "processUnloads", at = @At("HEAD"))
-    private void adrenaline$resetUnloadBudget(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
-        this.adrenaline$processedUnloads = 0;
-    }
-
     @Redirect(method = "processUnloads", at = @At(value = "INVOKE", target = "Ljava/util/Queue;poll()Ljava/lang/Object;"))
-    private Object adrenaline$pollUnloadWithSaveCapacity(Queue<Runnable> queue, BooleanSupplier shouldKeepTicking) {
+    private Object adrenaline$pollUnloadWithSaveCapacity(Queue<Runnable> queue) {
         SaveBackpressure backpressure = this.adrenaline$saveBackpressure();
         if (this.adrenaline$saveFlushDepth > 0) {
             backpressure.adrenaline$awaitSaveCapacity().join();
-        } else if (!backpressure.adrenaline$hasSaveCapacity()
-            || this.adrenaline$processedUnloads > 0 && !shouldKeepTicking.getAsBoolean()) {
+        } else if (!backpressure.adrenaline$hasSaveCapacity()) {
             return null;
         }
-        Runnable task = queue.poll();
-        if (task != null) {
-            this.adrenaline$processedUnloads++;
-        }
-        return task;
+        return queue.poll();
     }
 
     @Inject(method = "saveChunkIfNeeded", at = @At("HEAD"), cancellable = true)

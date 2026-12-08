@@ -6,7 +6,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.BooleanSupplier;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
@@ -46,7 +45,6 @@ public abstract class MixinChunkMap {
     @Shadow @Final private Long2ObjectLinkedOpenHashMap<ChunkHolder> pendingUnloads;
     @Shadow @Final private ServerLevel level;
     @Unique private int adrenaline$saveFlushDepth;
-    @Unique private int adrenaline$processedUnloads;
 
     @WrapMethod(method = "applyStep")
     private CompletableFuture<ChunkAccess> adrenaline$waitForSaveCapacity(GenerationChunkHolder holder, ChunkStep step,
@@ -75,25 +73,15 @@ public abstract class MixinChunkMap {
         }
     }
 
-    @Inject(method = "processUnloads", at = @At("HEAD"))
-    private void adrenaline$resetUnloadBudget(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
-        this.adrenaline$processedUnloads = 0;
-    }
-
     @Redirect(method = "processUnloads", at = @At(value = "INVOKE", target = "Ljava/util/Queue;poll()Ljava/lang/Object;"))
-    private Object adrenaline$pollUnloadWithSaveCapacity(Queue<Runnable> queue, BooleanSupplier shouldKeepTicking) {
+    private Object adrenaline$pollUnloadWithSaveCapacity(Queue<Runnable> queue) {
         SaveBackpressure backpressure = this.adrenaline$saveBackpressure();
         if (this.adrenaline$saveFlushDepth > 0) {
             backpressure.adrenaline$awaitSaveCapacity().join();
-        } else if (!backpressure.adrenaline$hasSaveCapacity()
-            || this.adrenaline$processedUnloads > 0 && !shouldKeepTicking.getAsBoolean()) {
+        } else if (!backpressure.adrenaline$hasSaveCapacity()) {
             return null;
         }
-        Runnable task = queue.poll();
-        if (task != null) {
-            this.adrenaline$processedUnloads++;
-        }
-        return task;
+        return queue.poll();
     }
 
     @Inject(method = "saveChunkIfNeeded", at = @At("HEAD"), cancellable = true)
