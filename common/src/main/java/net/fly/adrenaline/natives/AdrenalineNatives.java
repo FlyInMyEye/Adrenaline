@@ -88,7 +88,8 @@ public final class AdrenalineNatives {
         DENSITY("density evaluation", false),
         AQUIFER("aquifer sampling", false),
         SURFACE("surface rules", false),
-        CLIMATE("climate sampling", true);
+        CLIMATE("climate sampling", true),
+        GEODE("geode filtering", true);
 
         private final String description;
         private final boolean requiresNoiseData;

@@ -363,7 +363,7 @@ public class AdrenalineConfig {
     }
 
     public static boolean nativeGeodeFilteringEnabled() {
-        return AdrenalineNatives.isAvailable() && get().nativeGeodeFiltering
+        return AdrenalineNatives.isAvailable(Feature.GEODE) && get().nativeGeodeFiltering
             && !OptimizationTakeoverRegistry.isControlled(Optimization.GEODE_FILTER)
             && !OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_PERLIN);
     }
