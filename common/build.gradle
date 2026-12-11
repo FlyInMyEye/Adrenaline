@@ -1,0 +1,24 @@
+plugins {
+    id 'java-library'
+}
+
+group = providers.gradleProperty('mod_group_id').get()
+version = providers.gradleProperty('mod_version').get()
+base.archivesName = "${providers.gradleProperty('mod_id').get()}-common"
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnlyApi 'org.apache.logging.log4j:log4j-api:2.19.0'
+    compileOnlyApi 'org.ow2.asm:asm-tree:9.5'
+    compileOnlyApi 'org.ow2.asm:asm-analysis:9.5'
+    compileOnlyApi 'org.spongepowered:mixin:0.8.5'
+}
