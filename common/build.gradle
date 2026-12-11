@@ -2,9 +2,12 @@ plugins {
     id 'java-library'
 }
 
-group = providers.gradleProperty('mod_group_id').get()
-version = providers.gradleProperty('mod_version').get()
-base.archivesName = "${providers.gradleProperty('mod_id').get()}-common"
+def workspaceProperties = new Properties()
+file('../gradle.properties').withInputStream { input -> workspaceProperties.load(input) }
+group = workspaceProperties.mod_group_id
+version = workspaceProperties.mod_version
+base.archivesName = "${workspaceProperties.mod_id}-common"
+layout.buildDirectory = rootProject.layout.buildDirectory.dir('common')
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -20,5 +23,16 @@ dependencies {
     compileOnlyApi 'org.apache.logging.log4j:log4j-api:2.19.0'
     compileOnlyApi 'org.ow2.asm:asm-tree:9.5'
     compileOnlyApi 'org.ow2.asm:asm-analysis:9.5'
-    compileOnlyApi 'org.spongepowered:mixin:0.8.5'
+    compileOnly 'org.spongepowered:mixin:0.8.5'
+}
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
 }

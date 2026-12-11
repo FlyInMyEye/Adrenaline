@@ -20,7 +20,19 @@ tasks.withType(JavaCompile).configureEach {
 
 ext.prodBuild = providers.gradleProperty('prodBuild').map { it.toBoolean() }.orElse(false)
 def generatedBuildConfigDir = layout.buildDirectory.dir('generated/sources/buildConfig/java')
-sourceSets.main.java.srcDirs('../../../common/src/main/java', '../common/src/main/java', generatedBuildConfigDir)
+sourceSets.main.java.srcDirs('../common/src/main/java', generatedBuildConfigDir)
+
+configurations {
+    commonJava {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+
+dependencies {
+    compileOnly project(':common')
+    commonJava project(path: ':common', configuration: 'commonJava')
+}
 
 java.withSourcesJar()
 
@@ -44,9 +56,11 @@ public final class BuildConfig {
 
 tasks.named('compileJava') {
     dependsOn generateBuildConfig
+    source(configurations.commonJava)
 }
 tasks.named('sourcesJar') {
     dependsOn generateBuildConfig
+    from(configurations.commonJava)
 }
 tasks.withType(Jar).configureEach {
     from('../../../LICENSE') {

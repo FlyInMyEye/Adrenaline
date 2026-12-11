@@ -8,3 +8,6 @@ pluginManagement {
 }
 
 rootProject.name = 'adrenaline-forge'
+
+include 'common'
+project(':common').projectDir = file('../../../common')
