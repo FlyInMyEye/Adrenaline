@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.fly.adrenaline.BuildConfig;
-import net.fly.adrenaline.client.AdrenalineSettings.Group;
+import net.fly.adrenaline.config.SettingsCatalog.Group;
 import net.fly.adrenaline.client.AdrenalineSettings.Setting;
 import net.fly.adrenaline.compat.ModBlacklist;
 import net.fly.adrenaline.config.AdrenalineConfig;
@@ -138,14 +138,14 @@ public class AdrenalineConfigScreen extends Screen {
             if ((!this.advanced && !setting.main) || (this.advanced && this.group != Group.ALL && this.group != setting.group)) {
                 continue;
             }
-            String text = setting.title().getString() + " " + setting.description().getString() + " " + setting.id + " " + setting.group.title().getString();
+            String text = setting.title().getString() + " " + setting.description().getString() + " " + setting.id + " " + AdrenalineSettings.groupTitle(setting.group).getString();
             if (this.advanced && !text.toLowerCase(Locale.ROOT).contains(filter)) {
                 continue;
             }
             if (previousGroup != setting.group) {
                 if (!this.advanced || this.group == Group.ALL) {
                     if (this.advanced || previousGroup == null || !this.mainGroupTitle(previousGroup).equals(this.mainGroupTitle(setting.group))) {
-                        this.options.add(new HeaderRow(this.advanced ? setting.group.title() : this.mainGroupTitle(setting.group)));
+                        this.options.add(new HeaderRow(this.advanced ? AdrenalineSettings.groupTitle(setting.group) : this.mainGroupTitle(setting.group)));
                     }
                 }
                 previousGroup = setting.group;
@@ -156,7 +156,7 @@ public class AdrenalineConfigScreen extends Screen {
         if (this.advanced && (this.group == Group.ALL || this.group == Group.DIAGNOSTICS) && BuildConfig.DEBUG
             && (filter.isEmpty() || ("benchmark worldgen debug " + Component.translatable("gui.adrenaline.config.worldgen_benchmark").getString()).toLowerCase(Locale.ROOT).contains(filter))) {
             if (previousGroup != Group.DIAGNOSTICS) {
-                this.options.add(new HeaderRow(Group.DIAGNOSTICS.title()));
+                this.options.add(new HeaderRow(AdrenalineSettings.groupTitle(Group.DIAGNOSTICS)));
             }
             this.options.add(new BenchmarkRow());
         }
@@ -322,7 +322,7 @@ public class AdrenalineConfigScreen extends Screen {
 
         private CategoryRow(Group category) {
             this.category = category;
-            this.button = Button.builder(category.title(), pressed -> {
+            this.button = Button.builder(AdrenalineSettings.groupTitle(category), pressed -> {
                 AdrenalineConfigScreen.this.group = category;
                 AdrenalineConfigScreen.this.populateOptions(false);
             }).bounds(0, 0, 100, 20).build();
@@ -373,7 +373,7 @@ public class AdrenalineConfigScreen extends Screen {
             if (reason != null) {
                 tooltip.append("\n\n").append(reason.copy().withStyle(style -> style.withColor(0xFFCC66)));
             }
-            tooltip.append("\n\n").append(Component.translatable("tooltip.adrenaline.performance_impact", this.setting.impact.label()));
+            tooltip.append("\n\n").append(Component.translatable("tooltip.adrenaline.performance_impact", AdrenalineSettings.impactLabel(this.setting.impact)));
             tooltip.append("\n").append(Component.translatable("gui.adrenaline.config.default_value", this.setting.label.apply(AdrenalineSettings.DEFAULTS)));
             if (AdrenalineConfigScreen.this.advanced) {
                 tooltip.append("\n").append(Component.literal("adrenaline.json: " + this.setting.id).withStyle(style -> style.withColor(0x929DAF)));
