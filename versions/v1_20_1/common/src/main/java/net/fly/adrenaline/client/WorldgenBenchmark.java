@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigSettings.Data;
 import net.fly.adrenaline.util.WorldgenBenchmarkHooks;
 import net.fly.adrenaline.util.WorldgenBenchmarkState;
 import net.fly.adrenaline.util.WorldgenDifferenceState;
@@ -54,7 +55,7 @@ public final class WorldgenBenchmark {
     private static volatile boolean running;
     private static volatile boolean cancelled;
     private static Minecraft minecraft;
-    private static AdrenalineConfig.Data optimizedConfig;
+    private static Data optimizedConfig;
     private static int spawnZoneRadius;
     private static long seed;
     private static long passStartedNanos;
@@ -66,14 +67,14 @@ public final class WorldgenBenchmark {
     private WorldgenBenchmark() {
     }
 
-    public static synchronized boolean start(Minecraft client, AdrenalineConfig.Data settings) {
+    public static synchronized boolean start(Minecraft client, Data settings) {
         if (!BuildConfig.DEBUG || running || client.level != null || client.getSingleplayerServer() != null
             || WorldCreationContextWaiter.isPreparing() || BackgroundWorldSave.isRunning()) {
             return false;
         }
 
         minecraft = client;
-        optimizedConfig = new AdrenalineConfig.Data(settings);
+        optimizedConfig = new Data(settings);
         spawnZoneRadius = Math.max(AdrenalineConfig.MIN_SPAWN_ZONE_RADIUS, Math.min(AdrenalineConfig.MAX_SPAWN_ZONE_RADIUS, settings.spawnZoneRadius));
         seed = WorldOptions.randomSeed();
         vanillaResult = null;
@@ -217,7 +218,7 @@ public final class WorldgenBenchmark {
         server = null;
         COMPLETED_CHUNKS.set(0);
         status = new Status(nextPass == Pass.VANILLA ? Phase.STARTING_VANILLA : Phase.STARTING_ADRENALINE, 0, 0, null, null);
-        AdrenalineConfig.setRuntimeOverride(nextPass == Pass.VANILLA ? vanillaConfig(optimizedConfig) : new AdrenalineConfig.Data(optimizedConfig));
+        AdrenalineConfig.setRuntimeOverride(nextPass == Pass.VANILLA ? vanillaConfig(optimizedConfig) : new Data(optimizedConfig));
         WorldgenBenchmarkState.begin(spawnZoneRadius);
         levelId = LEVEL_PREFIX + nextPass.name().toLowerCase() + "_" + UUID.randomUUID().toString().replace("-", "");
 
@@ -493,8 +494,8 @@ public final class WorldgenBenchmark {
         return new MatchResult(totalBlocks, matchingBlocks, exactChunks, List.copyOf(differences));
     }
 
-    private static AdrenalineConfig.Data vanillaConfig(AdrenalineConfig.Data source) {
-        AdrenalineConfig.Data vanilla = new AdrenalineConfig.Data(source);
+    private static Data vanillaConfig(Data source) {
+        Data vanilla = new Data(source);
         vanilla.disableWorldgenOptimizations();
         vanilla.parallelWorldgen = false;
         vanilla.saveChunksAfterWorldCreation = false;

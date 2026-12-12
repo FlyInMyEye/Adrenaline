@@ -9,13 +9,16 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import net.fly.adrenaline.BuildConfig;
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.config.AdrenalineConfig.AdaptiveWorkerMode;
-import net.fly.adrenaline.config.AdrenalineConfig.Data;
-import net.fly.adrenaline.natives.AdrenalineNatives;
+import net.fly.adrenaline.config.ConfigSettings.AdaptiveWorkerMode;
+import net.fly.adrenaline.config.ConfigSettings.Data;
+import net.fly.adrenaline.config.ConfigSettings.FastTerrainLoadingMode;
+import net.fly.adrenaline.config.ConfigSettings.StagePriority;
+import net.fly.adrenaline.config.ConfigSettings.StartBeforehandMode;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
+import net.fly.adrenaline.natives.AdrenalineNatives;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -31,7 +34,7 @@ final class AdrenalineSettings {
         settings.add(integer("generationWorkerThreads", "generation_threads", Group.SCHEDULING, true, Impact.HIGH, 0, Runtime.getRuntime().availableProcessors(), d -> d.generationWorkerThreads, (d, v) -> d.generationWorkerThreads = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
         settings.add(sliderChoice("adaptiveWorkerMode", "adaptive_generation_workers", Group.SCHEDULING, true, Impact.VARIABLE, List.of(AdaptiveWorkerMode.values()), Data::adaptiveWorkerMode, Data::setAdaptiveWorkerMode).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
         settings.add(toggle("parallelWorldgen", "parallel_worldgen", Group.SCHEDULING, true, Impact.EXTREME, d -> d.parallelWorldgen, (d, v) -> d.parallelWorldgen = v).controlled(Optimization.GENERATION_DISPATCH));
-        settings.add(choice("stagePriority", "stage_priority", Group.SCHEDULING, false, Impact.VARIABLE, List.of(AdrenalineConfig.StagePriority.HIGHEST, AdrenalineConfig.StagePriority.FIFO, AdrenalineConfig.StagePriority.NEAREST), Data::stagePriority, Data::setStagePriority).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
+        settings.add(choice("stagePriority", "stage_priority", Group.SCHEDULING, false, Impact.VARIABLE, List.of(StagePriority.HIGHEST, StagePriority.FIFO, StagePriority.NEAREST), Data::stagePriority, Data::setStagePriority).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
         settings.add(integer("featureSafetyRadius", "feature_safety_radius", Group.SCHEDULING, false, Impact.VARIABLE, 1, 8, d -> d.featureSafetyRadius == 0 ? switch (d.featureCompatibility) { case "increased" -> 3; case "max" -> 7; default -> 1; } : d.featureSafetyRadius, (d, v) -> d.featureSafetyRadius = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
         settings.add(toggle("terrainFillOptimizations", "terrain_fill_optimizations", Group.TERRAIN, false, Impact.HIGH, d -> d.terrainFillOptimizations, (d, v) -> d.terrainFillOptimizations = v).controlled(Optimization.TERRAIN_FILL));
         settings.add(toggle("sectionTerrainOptimizations", "section_terrain_optimizations", Group.TERRAIN, false, Impact.HIGH, d -> d.sectionTerrainOptimizations, (d, v) -> d.sectionTerrainOptimizations = v).nativeBackend(Feature.AQUIFER).controlled(Optimization.SECTION_TERRAIN)
@@ -72,12 +75,12 @@ final class AdrenalineSettings {
         settings.add(choice("incrementalSaveInterval", "incremental_save_interval", Group.SAVING, false, Impact.VARIABLE, List.of(0, 32, 64, 128, 256, 512), d -> d.incrementalSaveInterval, (d, v) -> d.incrementalSaveInterval = v));
         settings.add(toggle("skipSavingScreenAfterExit", "skip_saving_screen_after_exit", Group.SAVING, true, Impact.NONE, d -> d.skipSavingScreenAfterExit, (d, v) -> d.skipSavingScreenAfterExit = v).controlled(Optimization.BACKGROUND_SAVE));
         settings.add(integer("spawnZoneRadius", "spawn_zone_radius", Group.STARTUP, true, Impact.HIGH, 1, 30, d -> d.spawnZoneRadius, (d, v) -> d.spawnZoneRadius = v).controlled(Optimization.SPAWN_RADIUS, Optimization.SPAWN_WAIT));
-        settings.add(choice("fastTerrainLoadingMode", "fast_terrain_loading", Group.STARTUP, true, Impact.HIGH, List.of(AdrenalineConfig.FastTerrainLoadingMode.OFF, AdrenalineConfig.FastTerrainLoadingMode.ON, AdrenalineConfig.FastTerrainLoadingMode.EXTREME), Data::fastTerrainLoadingMode, Data::setFastTerrainLoadingMode).controlled(Optimization.SPAWN_WAIT, Optimization.TERRAIN_LOADING));
+        settings.add(choice("fastTerrainLoadingMode", "fast_terrain_loading", Group.STARTUP, true, Impact.HIGH, List.of(FastTerrainLoadingMode.OFF, FastTerrainLoadingMode.ON, FastTerrainLoadingMode.EXTREME), Data::fastTerrainLoadingMode, Data::setFastTerrainLoadingMode).controlled(Optimization.SPAWN_WAIT, Optimization.TERRAIN_LOADING));
         settings.add(toggle("initialSpawnOptimization", "initial_spawn_optimization", Group.STARTUP, false, Impact.HIGH, d -> d.initialSpawnOptimization, (d, v) -> d.initialSpawnOptimization = v).controlled(Optimization.INITIAL_SPAWN, Optimization.SPAWN_WAIT));
         settings.add(toggle("prepareWorldCreationContext", "prepare_world_creation_context", Group.STARTUP, false, Impact.HIGH, d -> d.prepareWorldCreationContext, (d, v) -> d.prepareWorldCreationContext = v));
         settings.add(toggle("showCancelButton", "show_cancel_button", Group.STARTUP, true, Impact.NONE, d -> d.showCancelButton, (d, v) -> d.showCancelButton = v));
         settings.add(toggle("showChunkPreview", "show_chunk_preview", Group.STARTUP, true, Impact.LOW, d -> d.showChunkPreview, (d, v) -> d.showChunkPreview = v));
-        settings.add(choice("startBeforehand", "start_beforehand", Group.STARTUP, false, Impact.NONE, List.of(AdrenalineConfig.StartBeforehandMode.OFF, AdrenalineConfig.StartBeforehandMode.BORING, AdrenalineConfig.StartBeforehandMode.ON), d -> d.startBeforehand, (d, v) -> d.startBeforehand = v).controlled(Optimization.SPAWN_WAIT));
+        settings.add(choice("startBeforehand", "start_beforehand", Group.STARTUP, false, Impact.NONE, List.of(StartBeforehandMode.OFF, StartBeforehandMode.BORING, StartBeforehandMode.ON), d -> d.startBeforehand, (d, v) -> d.startBeforehand = v).controlled(Optimization.SPAWN_WAIT));
         settings.add(toggle("parallelizeStructureStarts", "parallelize_structure_starts", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeStructureStarts, (d, v) -> d.parallelizeStructureStarts = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
         settings.add(toggle("parallelizeStructureReferences", "parallelize_structure_references", Group.STAGES, false, Impact.LOW, d -> d.parallelizeStructureReferences, (d, v) -> d.parallelizeStructureReferences = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
         settings.add(toggle("parallelizeBiomes", "parallelize_biomes", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeBiomes, (d, v) -> d.parallelizeBiomes = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
@@ -166,7 +169,7 @@ final class AdrenalineSettings {
             };
             return text.withStyle(style -> style.withColor(mode == AdaptiveWorkerMode.OFF ? 0xFF5555 : 0xFFFF55));
         }
-        if (value instanceof AdrenalineConfig.StagePriority priority) {
+        if (value instanceof StagePriority priority) {
             return Component.translatable("gui.adrenaline.stage_priority." + priority.name().toLowerCase(java.util.Locale.ROOT))
                 .withStyle(style -> style.withColor(switch (priority) { case FIFO -> 0xAAAAAA; case HIGHEST -> 0xFFFF55; case NEAREST -> 0x55FF55; }));
         }

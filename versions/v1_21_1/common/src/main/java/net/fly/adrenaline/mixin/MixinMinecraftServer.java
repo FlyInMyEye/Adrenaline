@@ -10,6 +10,8 @@ import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigSettings.FastTerrainLoadingMode;
+import net.fly.adrenaline.config.ConfigSettings.StartBeforehandMode;
 import net.fly.adrenaline.scheduler.AdaptiveWorldgenWorkers;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.DeferredSpawnSearch;
@@ -113,7 +115,7 @@ public abstract class MixinMinecraftServer implements DeferredSpawnSearch.Access
 
     @Unique
     private boolean adrenaline$skipSpawnPreparation() {
-        return !this.adrenaline$initialWorldCreation && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF;
+        return !this.adrenaline$initialWorldCreation && AdrenalineConfig.fastTerrainLoadingMode() != FastTerrainLoadingMode.OFF;
     }
 
     @ModifyExpressionValue(method = "prepareLevels", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/GameRules;getInt(Lnet/minecraft/world/level/GameRules$Key;)I"))
@@ -128,7 +130,7 @@ public abstract class MixinMinecraftServer implements DeferredSpawnSearch.Access
         if (this.adrenaline$spawnSearch.isPending()) {
             return -1;
         }
-        return AdrenalineConfig.startBeforehandMode() != AdrenalineConfig.StartBeforehandMode.OFF && EarlyWorldEntry.canEnter() ? Integer.MAX_VALUE : generated;
+        return AdrenalineConfig.startBeforehandMode() != StartBeforehandMode.OFF && EarlyWorldEntry.canEnter() ? Integer.MAX_VALUE : generated;
     }
 
     @Inject(method = "prepareLevels", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;waitUntilNextTick()V"), cancellable = true)

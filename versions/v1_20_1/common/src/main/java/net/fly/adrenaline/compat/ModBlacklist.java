@@ -2,11 +2,11 @@ package net.fly.adrenaline.compat;
 
 import java.util.List;
 import java.util.Objects;
-import net.fly.adrenaline.AdrenalinePlatform;
 import net.fly.adrenaline.AdrenalinePlatform.ModInfo;
+import net.fly.adrenaline.AdrenalinePlatform;
 import net.fly.adrenaline.GlobalCommon;
 import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.config.AdrenalineConfig.Data;
+import net.fly.adrenaline.config.ConfigSettings.Data;
 
 public final class ModBlacklist {
     private static final List<String> MOD_IDS = List.of("zfastnoise", "c2me", "terraingraph", "byepregen", "lightload");

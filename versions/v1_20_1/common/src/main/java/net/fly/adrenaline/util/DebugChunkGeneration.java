@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigSettings.Data;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -28,13 +29,13 @@ public final class DebugChunkGeneration implements AutoCloseable {
 
     private static final ThreadLocal<DebugChunkGeneration> ACTIVE = new ThreadLocal<>();
     private final ServerLevel level;
-    private final AdrenalineConfig.Data previous;
+    private final Data previous;
     private final Map<Long, ProtoChunk> chunks = new HashMap<>();
     private final NoiseBasedChunkGenerator generator;
     private final RandomState randomState;
     private final ChunkGeneratorStructureState generatorState;
 
-    private DebugChunkGeneration(ServerLevel level, ChunkGenerator source, AdrenalineConfig.Data settings) {
+    private DebugChunkGeneration(ServerLevel level, ChunkGenerator source, Data settings) {
         this.level = level;
         this.previous = AdrenalineConfig.setThreadOverride(settings);
         try {
@@ -59,7 +60,7 @@ public final class DebugChunkGeneration implements AutoCloseable {
         if (!(source instanceof NoiseBasedChunkGenerator)) {
             throw new IllegalArgumentException("Chunk commands require a noise-based generator");
         }
-        AdrenalineConfig.Data settings = AdrenalineConfig.copy();
+        Data settings = AdrenalineConfig.copy();
         settings.parallelWorldgen = false;
         settings.saveChunksAfterWorldCreation = false;
         if (!optimized) {

@@ -7,6 +7,7 @@ import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigSettings.FastTerrainLoadingMode;
 import net.fly.adrenaline.util.WorldgenBenchmarkState;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
@@ -29,7 +30,7 @@ public class MixinMinecraftServerSpawnTicket {
             original.call(chunkSource, ticketType, chunkPos, WorldgenBenchmarkState.spawnZoneRadius() + AdrenalineConfig.resolvedFeatureSafetyRadius() - 1, identifier);
             return;
         }
-        if (!((InitialWorldCreationAccess) this).adrenaline$isInitialWorldCreation() && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF) {
+        if (!((InitialWorldCreationAccess) this).adrenaline$isInitialWorldCreation() && AdrenalineConfig.fastTerrainLoadingMode() != FastTerrainLoadingMode.OFF) {
             original.call(chunkSource, ticketType, chunkPos, 0, identifier);
             return;
         }

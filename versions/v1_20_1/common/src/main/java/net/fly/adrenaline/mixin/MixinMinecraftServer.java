@@ -10,6 +10,7 @@ import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigSettings.FastTerrainLoadingMode;
 import net.fly.adrenaline.scheduler.AdaptiveWorldgenWorkers;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.DeferredSpawnSearch;
@@ -138,7 +139,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
         if (WorldgenBenchmarkState.isServer((MinecraftServer) (Object) this)) {
             return WorldgenBenchmarkState.spawnZoneRadius();
         }
-        if (!this.adrenaline$initialWorldCreation && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF) {
+        if (!this.adrenaline$initialWorldCreation && AdrenalineConfig.fastTerrainLoadingMode() != FastTerrainLoadingMode.OFF) {
             return 0;
         }
         int configuredRadius = AdrenalineConfig.resolvedSpawnZoneRadius();
@@ -151,7 +152,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
         if (OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_WAIT)) {
             return chunkCount;
         }
-        if (!this.adrenaline$initialWorldCreation && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF) {
+        if (!this.adrenaline$initialWorldCreation && AdrenalineConfig.fastTerrainLoadingMode() != FastTerrainLoadingMode.OFF) {
             return 0;
         }
         if (EarlyWorldEntry.canEnter() && !DeferredSpawnSearch.isPending()) {

@@ -1,7 +1,7 @@
 package net.fly.adrenaline.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
@@ -10,6 +10,8 @@ import net.fly.adrenaline.client.ChunkMapRenderer;
 import net.fly.adrenaline.client.LevelLoadingScreenExtension;
 import net.fly.adrenaline.client.WorldDeletion;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigSettings.FastTerrainLoadingMode;
+import net.fly.adrenaline.config.ConfigSettings.StartBeforehandMode;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.EarlyWorldEntry;
 import net.fly.adrenaline.util.WorldLoadCancellation;
@@ -20,22 +22,22 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.progress.StoringChunkProgressListener;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelLoadingScreen.class)
@@ -86,10 +88,10 @@ public abstract class MixinLevelLoadingScreen extends Screen implements LevelLoa
         if (this.adrenaline$cancelButton != null) {
             this.removeWidget(this.adrenaline$cancelButton);
         }
-        boolean hideJoiningControls = !WorldLoadCancellation.isNewWorld() && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF;
-        AdrenalineConfig.StartBeforehandMode startMode = AdrenalineConfig.startBeforehandMode();
-        if (!hideJoiningControls && startMode != AdrenalineConfig.StartBeforehandMode.OFF) {
-            Component message = Component.translatable(startMode == AdrenalineConfig.StartBeforehandMode.BORING ? "gui.adrenaline.enter_early_boring" : "gui.adrenaline.enter_early");
+        boolean hideJoiningControls = !WorldLoadCancellation.isNewWorld() && AdrenalineConfig.fastTerrainLoadingMode() != FastTerrainLoadingMode.OFF;
+        StartBeforehandMode startMode = AdrenalineConfig.startBeforehandMode();
+        if (!hideJoiningControls && startMode != StartBeforehandMode.OFF) {
+            Component message = Component.translatable(startMode == StartBeforehandMode.BORING ? "gui.adrenaline.enter_early_boring" : "gui.adrenaline.enter_early");
             this.adrenaline$earlyEntryButton = this.addRenderableWidget(Button.builder(message, this::adrenaline$requestEarlyEntry).bounds((this.width - 160) / 2, this.height - 52, 160, 20).build());
         } else {
             this.adrenaline$earlyEntryButton = null;
@@ -105,7 +107,7 @@ public abstract class MixinLevelLoadingScreen extends Screen implements LevelLoa
     public void tick() {
         super.tick();
         if (
-            AdrenalineConfig.startBeforehandMode() == AdrenalineConfig.StartBeforehandMode.OFF
+            AdrenalineConfig.startBeforehandMode() == StartBeforehandMode.OFF
                 || EarlyWorldEntry.isFullChunkReady()
         ) {
             return;
@@ -173,7 +175,7 @@ public abstract class MixinLevelLoadingScreen extends Screen implements LevelLoa
             AprilFoolsEasterEgg.render(guiGraphics, centerX, centerY, mapSize);
             return;
         }
-        if (!WorldLoadCancellation.isNewWorld() && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF) {
+        if (!WorldLoadCancellation.isNewWorld() && AdrenalineConfig.fastTerrainLoadingMode() != FastTerrainLoadingMode.OFF) {
             return;
         }
         if (AdrenalineConfig.resolvedSpawnZoneRadius() == AdrenalineConfig.MIN_SPAWN_ZONE_RADIUS) {
@@ -413,7 +415,7 @@ public abstract class MixinLevelLoadingScreen extends Screen implements LevelLoa
 
     @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/LevelLoadingScreen;getFormattedProgress()Lnet/minecraft/network/chat/Component;"))
     private Component adrenaline$replaceInstantProgressText(LevelLoadingScreen screen) {
-        if (!WorldLoadCancellation.isNewWorld() && AdrenalineConfig.fastTerrainLoadingMode() != AdrenalineConfig.FastTerrainLoadingMode.OFF) {
+        if (!WorldLoadCancellation.isNewWorld() && AdrenalineConfig.fastTerrainLoadingMode() != FastTerrainLoadingMode.OFF) {
             return Component.translatable("gui.adrenaline.loading.getting_spawnpoint");
         }
         return AdrenalineConfig.resolvedSpawnZoneRadius() == AdrenalineConfig.MIN_SPAWN_ZONE_RADIUS ? Component.translatable("gui.adrenaline.loading.searching_spawnpoint") : this.getFormattedProgress();

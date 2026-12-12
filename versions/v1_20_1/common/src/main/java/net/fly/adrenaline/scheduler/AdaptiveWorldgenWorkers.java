@@ -6,7 +6,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.config.AdrenalineConfig.AdaptiveWorkerMode;
+import net.fly.adrenaline.config.ConfigSettings.AdaptiveWorkerMode;
 import net.minecraft.server.MinecraftServer;
 
 public final class AdaptiveWorldgenWorkers {

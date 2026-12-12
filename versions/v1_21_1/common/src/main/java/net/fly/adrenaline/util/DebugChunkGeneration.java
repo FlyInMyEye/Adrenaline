@@ -4,29 +4,30 @@ import com.google.common.collect.ImmutableList;
 import java.util.HashMap;
 import java.util.Map;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigSettings.Data;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.StaticCache2D;
+import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.chunk.status.ChunkPyramid;
-import net.minecraft.world.level.chunk.status.ChunkStep;
-import net.minecraft.world.level.chunk.status.ChunkDependencies;
-import net.minecraft.world.level.chunk.status.WorldGenContext;
-import net.minecraft.server.level.GenerationChunkHolder;
-import net.minecraft.util.StaticCache2D;
-import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkDependencies;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.status.ChunkStep;
+import net.minecraft.world.level.chunk.status.WorldGenContext;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 
@@ -34,14 +35,14 @@ public final class DebugChunkGeneration implements AutoCloseable {
 
     private static final ThreadLocal<DebugChunkGeneration> ACTIVE = new ThreadLocal<>();
     private final ServerLevel level;
-    private final AdrenalineConfig.Data previous;
+    private final Data previous;
     private final Map<Long, ProtoChunk> chunks = new HashMap<>();
     private final NoiseBasedChunkGenerator generator;
     private final RandomState randomState;
     private final ChunkGeneratorStructureState generatorState;
     private final WorldGenContext context;
 
-    private DebugChunkGeneration(ServerLevel level, ChunkGenerator source, AdrenalineConfig.Data settings) {
+    private DebugChunkGeneration(ServerLevel level, ChunkGenerator source, Data settings) {
         this.level = level;
         this.previous = AdrenalineConfig.setThreadOverride(settings);
         try {
@@ -68,7 +69,7 @@ public final class DebugChunkGeneration implements AutoCloseable {
         if (!(source instanceof NoiseBasedChunkGenerator)) {
             throw new IllegalArgumentException("Chunk commands require a noise-based generator");
         }
-        AdrenalineConfig.Data settings = AdrenalineConfig.copy();
+        Data settings = AdrenalineConfig.copy();
         settings.parallelWorldgen = false;
         settings.saveChunksAfterWorldCreation = false;
         if (!optimized) {
