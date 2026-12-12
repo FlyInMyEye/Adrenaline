@@ -46,12 +46,27 @@ def generateBuildConfig = tasks.register('generateBuildConfig') {
         outputFile.parentFile.mkdirs()
         outputFile.text = """package net.fly.adrenaline;
 
-public final class BuildConfig {
+import net.fly.adrenaline.platform.BuildInfo;
+import net.fly.adrenaline.platform.BuildTarget;
+
+public final class BuildConfig implements BuildInfo {
     public static final boolean DEBUG = ${!prodBuild.get()};
     public static final String MINECRAFT_VERSION = "${minecraftVersion}";
     public static final String LOADER = "${loaderId}";
 
-    private BuildConfig() {
+    private static final BuildTarget TARGET = BuildTarget.of(MINECRAFT_VERSION, LOADER);
+
+    public BuildConfig() {
+    }
+
+    @Override
+    public boolean debug() {
+        return DEBUG;
+    }
+
+    @Override
+    public BuildTarget target() {
+        return TARGET;
     }
 }
 """
