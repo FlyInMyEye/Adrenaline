@@ -7,20 +7,22 @@ import net.fly.adrenaline.GlobalCommon;
 
 public final class OptimizationTakeoverRegistry {
     private static final Map<Optimization, String> CONTROLLERS = new EnumMap<>(Optimization.class);
-    private static volatile long controlledOptimizations;
+    private static volatile boolean[] controlledOptimizations = new boolean[Optimization.values().length];
 
     private OptimizationTakeoverRegistry() {
     }
 
     public static synchronized void record(Optimization optimization, String controller) {
         if (CONTROLLERS.putIfAbsent(optimization, controller) == null) {
-            controlledOptimizations |= 1L << optimization.ordinal();
+            boolean[] controlled = controlledOptimizations.clone();
+            controlled[optimization.ordinal()] = true;
+            controlledOptimizations = controlled;
             GlobalCommon.LOGGER.info("{} took control of the {} optimization", controller, optimization.name().toLowerCase());
         }
     }
 
     public static boolean isControlled(Optimization optimization) {
-        return (controlledOptimizations & (1L << optimization.ordinal())) != 0L;
+        return controlledOptimizations[optimization.ordinal()];
     }
 
     public static synchronized Optional<String> controller(Optimization optimization) {
@@ -38,6 +40,7 @@ public final class OptimizationTakeoverRegistry {
         INITIAL_SPAWN, SPAWN_RADIUS, SPAWN_WAIT, TERRAIN_LOADING,
         BACKGROUND_SAVE, GENERATION_DISPATCH, INLINE_GENERATION_TASKS,
         REGION_SCANS, BIOME_CODEC, CHUNK_SERIALIZATION, PALETTE_PACKING,
-        HEIGHTMAP, SHAPE_CACHE, FLAT_CACHE, BLENDING, FAST_LEGACY_RANDOM, GEODE_FILTER, PALETTE_RESIZE, ORE_TARGETS, FEATURE_PLACEMENT, LEAF_DISTANCE
+        HEIGHTMAP, SHAPE_CACHE, FLAT_CACHE, BLENDING, FAST_LEGACY_RANDOM, GEODE_FILTER, PALETTE_RESIZE, ORE_TARGETS, FEATURE_PLACEMENT, LEAF_DISTANCE,
+        BIOME_SEARCH, NATIVE_DENSITY, NATIVE_AQUIFER, NATIVE_SURFACE_NOISE, AQUIFER_STATUS_CACHE
     }
 }

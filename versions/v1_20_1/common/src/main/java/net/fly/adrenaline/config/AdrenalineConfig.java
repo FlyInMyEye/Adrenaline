@@ -12,6 +12,9 @@ import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 import net.fly.adrenaline.natives.AdrenalineNatives;
 import net.fly.adrenaline.scheduler.AdaptiveWorldgenWorkers;
+import net.fly.adrenaline.optimization.CompiledOptimizations;
+import net.fly.adrenaline.optimization.OptimizationRegistry;
+import net.fly.adrenaline.platform.BuildTarget;
 import net.fly.configlib.JsonConfigManager;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import org.slf4j.LoggerFactory;
@@ -25,6 +28,8 @@ public class AdrenalineConfig {
     public static final int MIN_FEATURE_SAFETY_RADIUS = 1;
     public static final int MAX_FEATURE_SAFETY_RADIUS = 8;
 
+    private static final CompiledOptimizations OPTIMIZATIONS = OptimizationRegistry.WORLDGEN.compile(
+        BuildTarget.of(BuildConfig.MINECRAFT_VERSION, BuildConfig.LOADER));
     private static final Data DEFAULTS = new Data();
     private static final List<Field> WORK_IN_PROGRESS = Arrays.stream(Data.class.getFields())
         .filter(field -> field.isAnnotationPresent(WorkInProgress.class)).toList();
@@ -154,15 +159,23 @@ public class AdrenalineConfig {
     }
 
     public static boolean skipSavingScreenAfterExit() {
-        return get().skipSavingScreenAfterExit && !OptimizationTakeoverRegistry.isControlled(Optimization.BACKGROUND_SAVE);
+        return get().skipSavingScreenAfterExit && optimizationEnabled(Optimization.BACKGROUND_SAVE);
     }
 
     public static int resolvedSpawnZoneRadius() {
         return Math.max(MIN_SPAWN_ZONE_RADIUS, Math.min(MAX_SPAWN_ZONE_RADIUS, get().spawnZoneRadius));
     }
 
+    public static boolean isOptimizationAvailable(Optimization optimization) {
+        return OPTIMIZATIONS.supports(optimization);
+    }
+
+    private static boolean optimizationEnabled(Optimization optimization) {
+        return isOptimizationAvailable(optimization) && !OptimizationTakeoverRegistry.isControlled(optimization);
+    }
+
     public static boolean parallelWorldgenEnabled() {
-        return get().parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH);
+        return get().parallelWorldgen && optimizationEnabled(Optimization.GENERATION_DISPATCH);
     }
 
     public static StagePriority stagePriority() {
@@ -231,88 +244,88 @@ public class AdrenalineConfig {
     }
 
     public static boolean sectionTerrainOptimizationsEnabled() {
-        return get().sectionTerrainOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SECTION_TERRAIN);
+        return get().sectionTerrainOptimizations && optimizationEnabled(Optimization.SECTION_TERRAIN);
     }
 
     public static boolean noiseSliceOptimizationsEnabled() {
-        return get().noiseSliceOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.NOISE_SLICES);
+        return get().noiseSliceOptimizations && optimizationEnabled(Optimization.NOISE_SLICES);
     }
 
     public static boolean cellCacheOptimizationsEnabled() {
-        return get().cellCacheOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.CELL_CACHE);
+        return get().cellCacheOptimizations && optimizationEnabled(Optimization.CELL_CACHE);
     }
 
     public static boolean cellInterpolationOptimizationsEnabled() {
-        return get().cellInterpolationOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.CELL_INTERPOLATION);
+        return get().cellInterpolationOptimizations && optimizationEnabled(Optimization.CELL_INTERPOLATION);
     }
 
     public static boolean preliminarySurfaceOptimizationsEnabled() {
-        return get().preliminarySurfaceOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.PRELIMINARY_SURFACE);
+        return get().preliminarySurfaceOptimizations && optimizationEnabled(Optimization.PRELIMINARY_SURFACE);
     }
 
     public static boolean densityWrapperOptimizationsEnabled() {
-        return get().densityWrapperOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.DENSITY_WRAPPERS);
+        return get().densityWrapperOptimizations && optimizationEnabled(Optimization.DENSITY_WRAPPERS);
     }
 
     public static boolean densitySplineOptimizationsEnabled() {
-        return get().densitySplineOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.DENSITY_SPLINES);
+        return get().densitySplineOptimizations && optimizationEnabled(Optimization.DENSITY_SPLINES);
     }
 
     public static boolean surfaceContextOptimizationsEnabled() {
-        return get().surfaceContextOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SURFACE_CONTEXT);
+        return get().surfaceContextOptimizations && optimizationEnabled(Optimization.SURFACE_CONTEXT);
     }
 
     public static boolean surfaceSpanOptimizationsEnabled() {
-        return get().surfaceSpanOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SURFACE_SPANS);
+        return get().surfaceSpanOptimizations && optimizationEnabled(Optimization.SURFACE_SPANS);
     }
 
     public static boolean surfaceBiomeOptimizationsEnabled() {
-        return get().surfaceBiomeOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SURFACE_BIOMES);
+        return get().surfaceBiomeOptimizations && optimizationEnabled(Optimization.SURFACE_BIOMES);
     }
 
     public static boolean surfaceBandNoiseOptimizationsEnabled() {
-        return get().surfaceBandNoiseOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SURFACE_BAND_NOISE);
+        return get().surfaceBandNoiseOptimizations && optimizationEnabled(Optimization.SURFACE_BAND_NOISE);
     }
 
     public static boolean aquiferStatusCacheOptimizationsEnabled() {
-        return get().aquiferStatusCacheOptimizations;
+        return get().aquiferStatusCacheOptimizations && optimizationEnabled(Optimization.AQUIFER_STATUS_CACHE);
     }
 
     public static boolean nativeBlendedNoiseEnabled() {
-        return noiseSliceOptimizationsEnabled() && AdrenalineNatives.isAvailable(Feature.BLENDED_NOISE) && get().nativeBlendedNoise && !OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_BLENDED_NOISE);
+        return noiseSliceOptimizationsEnabled() && AdrenalineNatives.isAvailable(Feature.BLENDED_NOISE) && get().nativeBlendedNoise && optimizationEnabled(Optimization.NATIVE_BLENDED_NOISE);
     }
 
     public static boolean nativeSurfaceNoiseEnabled() {
-        return AdrenalineNatives.isAvailable(Feature.PERLIN) && get().nativeSurfaceNoise;
+        return AdrenalineNatives.isAvailable(Feature.PERLIN) && get().nativeSurfaceNoise && optimizationEnabled(Optimization.NATIVE_SURFACE_NOISE);
     }
 
     public static boolean inlineGenerationTasksEnabled() {
-        return get().inlineGenerationTasks && !OptimizationTakeoverRegistry.isControlled(Optimization.INLINE_GENERATION_TASKS);
+        return get().inlineGenerationTasks && optimizationEnabled(Optimization.INLINE_GENERATION_TASKS);
     }
 
     public static boolean flatCacheOptimizationsEnabled() {
-        return get().flatCacheOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.FLAT_CACHE);
+        return get().flatCacheOptimizations && optimizationEnabled(Optimization.FLAT_CACHE);
     }
 
     public static boolean regionScanOptimizationsEnabled() {
-        return get().regionScanOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.REGION_SCANS);
+        return get().regionScanOptimizations && optimizationEnabled(Optimization.REGION_SCANS);
     }
 
     public static boolean surfaceColumnOptimizationsEnabled() {
-        return get().surfaceColumnOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SURFACE_COLUMN);
+        return get().surfaceColumnOptimizations && optimizationEnabled(Optimization.SURFACE_COLUMN);
     }
 
     public static boolean biomeCodecCacheEnabled() {
-        return get().biomeCodecCache && !OptimizationTakeoverRegistry.isControlled(Optimization.BIOME_CODEC);
+        return get().biomeCodecCache && optimizationEnabled(Optimization.BIOME_CODEC);
     }
 
     public static boolean initialSpawnOptimizationEnabled() {
-        return get().initialSpawnOptimization && !OptimizationTakeoverRegistry.isControlled(Optimization.INITIAL_SPAWN)
-            && !OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_WAIT);
+        return get().initialSpawnOptimization && optimizationEnabled(Optimization.INITIAL_SPAWN)
+            && optimizationEnabled(Optimization.SPAWN_WAIT);
     }
 
     public static boolean terrainFillOptimizationsEnabled() {
-        return get().terrainFillOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.TERRAIN_FILL);
+        return get().terrainFillOptimizations && optimizationEnabled(Optimization.TERRAIN_FILL);
     }
 
     public static boolean inlineTerrainFillTasks() {
@@ -320,42 +333,42 @@ public class AdrenalineConfig {
     }
 
     public static boolean surfaceOptimizationsEnabled() {
-        return get().surfaceOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SURFACE_RULES);
+        return get().surfaceOptimizations && optimizationEnabled(Optimization.SURFACE_RULES);
     }
 
     public static boolean surfaceNoiseOptimizationsEnabled() {
         Data data = get();
         return data.surfaceNoiseOptimizations && !approximateNativePerlinEnabled()
-            && !OptimizationTakeoverRegistry.isControlled(Optimization.SURFACE_DEPTH_NOISE);
+            && optimizationEnabled(Optimization.SURFACE_DEPTH_NOISE);
     }
 
     public static boolean noiseChunkOptimizationsEnabled() {
-        return get().noiseChunkOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.INTERPOLATION);
+        return get().noiseChunkOptimizations && optimizationEnabled(Optimization.INTERPOLATION);
     }
 
     public static boolean biomeFiddleOptimizationsEnabled() {
         Data data = get();
-        return data.biomeFiddleOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.BIOME_FIDDLE);
+        return data.biomeFiddleOptimizations && optimizationEnabled(Optimization.BIOME_FIDDLE);
     }
 
     public static boolean materialRuleOptimizationsEnabled() {
-        return get().materialRuleOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.MATERIAL_RULE);
+        return get().materialRuleOptimizations && optimizationEnabled(Optimization.MATERIAL_RULE);
     }
 
     public static boolean aquiferOptimizationsEnabled() {
-        return get().aquiferOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.AQUIFER);
+        return get().aquiferOptimizations && optimizationEnabled(Optimization.AQUIFER);
     }
 
     public static boolean beardifierOptimizationsEnabled() {
-        return get().beardifierOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.BEARDIFIER);
+        return get().beardifierOptimizations && optimizationEnabled(Optimization.BEARDIFIER);
     }
 
     public static boolean oreVeinOptimizationsEnabled() {
-        return get().oreVeinOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.ORE_VEIN);
+        return get().oreVeinOptimizations && optimizationEnabled(Optimization.ORE_VEIN);
     }
 
     public static boolean nativePerlinBatchingEnabled() {
-        return AdrenalineNatives.isAvailable(Feature.PERLIN) && get().nativePerlinBatching && !OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_PERLIN);
+        return AdrenalineNatives.isAvailable(Feature.PERLIN) && get().nativePerlinBatching && optimizationEnabled(Optimization.NATIVE_PERLIN);
     }
 
     public static boolean approximateNativePerlinEnabled() {
@@ -364,72 +377,72 @@ public class AdrenalineConfig {
 
     public static boolean nativeGeodeFilteringEnabled() {
         return AdrenalineNatives.isAvailable(Feature.GEODE) && get().nativeGeodeFiltering
-            && !OptimizationTakeoverRegistry.isControlled(Optimization.GEODE_FILTER)
-            && !OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_PERLIN);
+            && optimizationEnabled(Optimization.GEODE_FILTER)
+            && optimizationEnabled(Optimization.NATIVE_PERLIN);
     }
 
     public static boolean nativeDensityEvaluationEnabled() {
-        return AdrenalineNatives.isAvailable(Feature.DENSITY) && get().nativeDensityEvaluation;
+        return AdrenalineNatives.isAvailable(Feature.DENSITY) && get().nativeDensityEvaluation && optimizationEnabled(Optimization.NATIVE_DENSITY);
     }
 
     public static boolean nativeAquiferBatchingEnabled() {
-        return aquiferOptimizationsEnabled() && AdrenalineNatives.isAvailable(Feature.AQUIFER) && get().nativeAquiferBatching;
+        return aquiferOptimizationsEnabled() && AdrenalineNatives.isAvailable(Feature.AQUIFER) && get().nativeAquiferBatching && optimizationEnabled(Optimization.NATIVE_AQUIFER);
     }
 
     public static boolean parallelChunkSerializationEnabled() {
-        return get().parallelChunkSerialization && !OptimizationTakeoverRegistry.isControlled(Optimization.CHUNK_SERIALIZATION);
+        return get().parallelChunkSerialization && optimizationEnabled(Optimization.CHUNK_SERIALIZATION);
     }
 
     public static boolean biomeSearchOptimizationsEnabled() {
-        return get().biomeSearchOptimizations;
+        return get().biomeSearchOptimizations && optimizationEnabled(Optimization.BIOME_SEARCH);
     }
 
     public static boolean biomeClimateOptimizationsEnabled() {
-        return get().biomeClimateOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.BIOME_CLIMATE);
+        return get().biomeClimateOptimizations && optimizationEnabled(Optimization.BIOME_CLIMATE);
     }
 
     public static boolean densityMappingOptimizationsEnabled() {
-        return get().densityMappingOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.DENSITY_MAPPING);
+        return get().densityMappingOptimizations && optimizationEnabled(Optimization.DENSITY_MAPPING);
     }
 
     public static boolean blendingOptimizationsEnabled() {
-        return get().blendingOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.BLENDING);
+        return get().blendingOptimizations && optimizationEnabled(Optimization.BLENDING);
     }
 
     public static boolean paletteResizeOptimizationsEnabled() {
-        return get().paletteResizeOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.PALETTE_RESIZE);
+        return get().paletteResizeOptimizations && optimizationEnabled(Optimization.PALETTE_RESIZE);
     }
 
     public static boolean featurePlacementOptimizationsEnabled() {
-        return get().featurePlacementOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.FEATURE_PLACEMENT);
+        return get().featurePlacementOptimizations && optimizationEnabled(Optimization.FEATURE_PLACEMENT);
     }
 
     public static boolean leafDistanceOptimizationsEnabled() {
-        return get().leafDistanceOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.LEAF_DISTANCE);
+        return get().leafDistanceOptimizations && optimizationEnabled(Optimization.LEAF_DISTANCE);
     }
 
     public static boolean oreTargetOptimizationsEnabled() {
-        return get().oreTargetOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.ORE_TARGETS);
+        return get().oreTargetOptimizations && optimizationEnabled(Optimization.ORE_TARGETS);
     }
 
     public static boolean heightmapOptimizationsEnabled() {
-        return get().heightmapOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.HEIGHTMAP);
+        return get().heightmapOptimizations && optimizationEnabled(Optimization.HEIGHTMAP);
     }
 
     public static boolean palettePackingOptimizationsEnabled() {
-        return get().palettePackingOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.PALETTE_PACKING);
+        return get().palettePackingOptimizations && optimizationEnabled(Optimization.PALETTE_PACKING);
     }
 
     public static boolean shapeCacheOptimizationsEnabled() {
-        return get().shapeCacheOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.SHAPE_CACHE);
+        return get().shapeCacheOptimizations && optimizationEnabled(Optimization.SHAPE_CACHE);
     }
 
     public static boolean nativeSurfaceRulesEnabled() {
-        return AdrenalineNatives.isAvailable(Feature.SURFACE) && get().nativeSurfaceRules && !OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_SURFACE_RULES);
+        return AdrenalineNatives.isAvailable(Feature.SURFACE) && get().nativeSurfaceRules && optimizationEnabled(Optimization.NATIVE_SURFACE_RULES);
     }
 
     public static boolean fastLegacyRandomEnabled() {
-        return get().fastLegacyRandom && !OptimizationTakeoverRegistry.isControlled(Optimization.FAST_LEGACY_RANDOM);
+        return get().fastLegacyRandom && optimizationEnabled(Optimization.FAST_LEGACY_RANDOM);
     }
 
     public static boolean showCancelButton() {
@@ -449,12 +462,12 @@ public class AdrenalineConfig {
     }
 
     public static FastTerrainLoadingMode fastTerrainLoadingMode() {
-        return OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_WAIT) || OptimizationTakeoverRegistry.isControlled(Optimization.TERRAIN_LOADING)
+        return !optimizationEnabled(Optimization.SPAWN_WAIT) || !optimizationEnabled(Optimization.TERRAIN_LOADING)
             ? FastTerrainLoadingMode.OFF : get().fastTerrainLoadingMode();
     }
 
     public static StartBeforehandMode startBeforehandMode() {
-        return OptimizationTakeoverRegistry.isControlled(Optimization.SPAWN_WAIT) ? StartBeforehandMode.OFF : get().startBeforehand;
+        return !optimizationEnabled(Optimization.SPAWN_WAIT) ? StartBeforehandMode.OFF : get().startBeforehand;
     }
 
     public static boolean debugLoggingEnabled() {

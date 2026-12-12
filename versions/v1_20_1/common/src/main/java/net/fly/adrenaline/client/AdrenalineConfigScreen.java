@@ -244,7 +244,7 @@ public class AdrenalineConfigScreen extends Screen {
     private SettingsList createCategories(int width, int top) {
         SettingsList list = new SettingsList(width, top, 24);
         for (Group category : Group.values()) {
-            if (category != Group.DIAGNOSTICS || BuildConfig.DEBUG) {
+            if (category == Group.ALL || AdrenalineSettings.ALL.stream().anyMatch(setting -> setting.group == category)) {
                 list.add(new CategoryRow(category));
             }
         }

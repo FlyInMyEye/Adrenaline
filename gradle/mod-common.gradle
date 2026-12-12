@@ -38,6 +38,8 @@ java.withSourcesJar()
 
 def generateBuildConfig = tasks.register('generateBuildConfig') {
     inputs.property('prodBuild', prodBuild)
+    inputs.property('minecraftVersion', minecraftVersion)
+    inputs.property('loaderId', loaderId)
     outputs.dir(generatedBuildConfigDir)
     doLast {
         def outputFile = generatedBuildConfigDir.get().file('net/fly/adrenaline/BuildConfig.java').asFile
@@ -46,6 +48,8 @@ def generateBuildConfig = tasks.register('generateBuildConfig') {
 
 public final class BuildConfig {
     public static final boolean DEBUG = ${!prodBuild.get()};
+    public static final String MINECRAFT_VERSION = "${minecraftVersion}";
+    public static final String LOADER = "${loaderId}";
 
     private BuildConfig() {
     }
