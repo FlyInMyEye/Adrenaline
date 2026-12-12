@@ -27,11 +27,17 @@ configurations {
         canBeConsumed = false
         canBeResolved = true
     }
+    minecraftClasspath {
+        canBeConsumed = true
+        canBeResolved = false
+    }
 }
 
 dependencies {
     compileOnly project(':common')
     commonJava project(path: ':common', configuration: 'commonJava')
+    commonJava project(path: ':minecraft', configuration: 'commonJava')
+    minecraftClasspath files(providers.provider { sourceSets.main.compileClasspath })
 }
 
 java.withSourcesJar()

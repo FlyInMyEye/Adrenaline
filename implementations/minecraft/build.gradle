@@ -1,0 +1,34 @@
+plugins {
+    id 'java-library'
+}
+
+group = rootProject.group
+version = rootProject.version
+base.archivesName = "${rootProject.modId}-minecraft"
+layout.buildDirectory = rootProject.layout.buildDirectory.dir('minecraft')
+java.toolchain.languageVersion.set(rootProject.java.toolchain.languageVersion)
+
+tasks.withType(JavaCompile).configureEach {
+    options.release.set(rootProject.tasks.named('compileJava', JavaCompile).flatMap { it.options.release })
+    options.compilerArgs.add('-proc:none')
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly project(':common')
+    compileOnly project(path: ':', configuration: 'minecraftClasspath')
+}
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+}

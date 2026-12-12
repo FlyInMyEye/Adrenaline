@@ -2,7 +2,7 @@ package net.fly.adrenaline.mixin;
 
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -41,7 +41,7 @@ public class MixinBlock {
     @Inject(method = "isShapeFullBlock", at = @At("HEAD"), cancellable = true)
     @ControlsOptimization(Optimization.SHAPE_CACHE)
     private static void useThreadLocalCache(VoxelShape shape, CallbackInfoReturnable<Boolean> cir) {
-        if (!AdrenalineConfig.shapeCacheOptimizationsEnabled()) {
+        if (!ConfigRuntime.shapeCacheOptimizationsEnabled()) {
             return;
         }
         cir.setReturnValue(ADRENALINE_SHAPE_CACHE.get().getUnchecked(shape));

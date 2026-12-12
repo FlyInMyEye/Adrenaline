@@ -11,3 +11,6 @@ rootProject.name = 'adrenaline-forge'
 
 include 'common'
 project(':common').projectDir = file('../../../common')
+
+include 'minecraft'
+project(':minecraft').projectDir = file('../../../implementations/minecraft')
