@@ -125,6 +125,14 @@
       "targets": "legacy",
       "directory": "implementations/minecraft/terrain/src/main/java",
       "mixins": ["MixinHeightmapAccessor", "MixinLegacyRandomSourceAccessor", "MixinLevelChunkSectionAccessor", "MixinMaterialRuleList", "MixinNoiseBasedChunkGeneratorRandom", "MixinNoiseChunkOreVeinifier", "MixinOreVeinifierInvoker", "levelgen.AdrenalineMixinCacheAllInCellAccessor"]
+    },
+    "aquifer": {
+      "targets": "legacy",
+      "directory": "implementations/minecraft/aquifer/src/main/java",
+      "mixins": [
+        "MixinAquiferFluidStatus",
+        "MixinNoiseBasedAquifer"
+      ]
     }
   },
   "optimizations": {
@@ -171,7 +179,7 @@
     "NATIVE_PERLIN": [{"targets": "legacy", "mixins": ["MixinDensityFunctionsNoise", "MixinNoiseInterpolator", "MixinNormalNoise"], "sources": ["noise_data", "density"]}],
     "NATIVE_BLENDED_NOISE": [{"targets": "legacy", "mixins": ["MixinBlendedNoise"], "sources": ["noise_data", "density"]}],
     "NATIVE_SURFACE_RULES": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem"], "sources": ["surface", "terrain", "hooks"]}],
-    "AQUIFER": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"]}],
+    "AQUIFER": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"], "sources": ["aquifer", "hooks"]}],
     "BEARDIFIER": [{"targets": "legacy", "mixins": ["MixinBeardifier"]}],
     "ORE_VEIN": [{"targets": "legacy", "mixins": ["MixinNoiseChunkOreVeinifier"], "sources": ["terrain"]}],
     "MATERIAL_RULE": [{"targets": "legacy", "mixins": ["MixinNoiseChunkOreVeinifier"], "sources": ["terrain"]}],
@@ -207,8 +215,8 @@
       {"targets": "mc120", "mixins": ["MixinNoiseChunk", "MixinNoiseChunkCacheAllInCell"], "sources": ["density"]},
       {"targets": "mc121", "mixins": ["MixinNoiseChunkCells", "MixinNoiseChunkPreliminarySurface", "MixinNoiseChunkCacheAllInCell"], "sources": ["density"]}
     ],
-    "NATIVE_AQUIFER": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"]}],
+    "NATIVE_AQUIFER": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"], "sources": ["aquifer", "hooks"]}],
     "NATIVE_SURFACE_NOISE": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem", "MixinSurfaceBandNoise"], "sources": ["noise_data", "surface"]}],
-    "AQUIFER_STATUS_CACHE": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"]}]
+    "AQUIFER_STATUS_CACHE": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"], "sources": ["aquifer", "hooks"]}]
   }
 }

@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.natives.NativeAquiferSampler;
 import net.fly.adrenaline.worldgen.AdrenalineFastAquiferAccess;
 import net.fly.adrenaline.worldgen.AdrenalineFluidStatusAccess;
@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.apache.commons.lang3.mutable.MutableDouble;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 @Mixin(Aquifer.NoiseBasedAquifer.class)
 public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAccess, AdrenalineNativeAquiferAccess {
@@ -154,7 +154,7 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
     @Inject(method = "<init>", at = @At("TAIL"))
     @ControlsOptimization(Optimization.AQUIFER)
     private void adrenaline$prewarmCenterCache(CallbackInfo ci) {
-        if (!AdrenalineConfig.aquiferOptimizationsEnabled() || aquiferLocationCache.length > 4096) {
+        if (!ConfigRuntime.aquiferOptimizationsEnabled() || aquiferLocationCache.length > 4096) {
             return;
         }
 
@@ -166,7 +166,7 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
         adrenaline$searchDeltaZ = new int[12];
         adrenaline$nativeFluidLevels = new int[aquiferLocationCache.length];
         adrenaline$nativeFluidTypes = new byte[aquiferLocationCache.length];
-        if (AdrenalineConfig.nativeAquiferBatchingEnabled() && AdrenalineConfig.aquiferStatusCacheOptimizationsEnabled()) {
+        if (ConfigRuntime.nativeAquiferBatchingEnabled() && ConfigRuntime.aquiferStatusCacheOptimizationsEnabled()) {
             this.adrenaline$sharedFluidStatusCache = adrenaline$sharedFluidStatusCache(this.positionalRandomFactory);
         }
         for (int dy = 0; dy < sizeY; dy++) {
@@ -191,7 +191,7 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
     @Nullable
     @ControlsOptimization(Optimization.AQUIFER)
     private BlockState adrenaline$computeSubstance(DensityFunction.FunctionContext context, double density, Operation<BlockState> original) {
-        if (AdrenalineConfig.aquiferOptimizationsEnabled() && adrenaline$packedAquiferLocations != null) {
+        if (ConfigRuntime.aquiferOptimizationsEnabled() && adrenaline$packedAquiferLocations != null) {
             return adrenaline$computeSubstanceFast(context, density);
         }
         return original.call(context, density);
@@ -204,7 +204,7 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
 
     @Override
     public boolean adrenaline$prepareNativeMaterials(DensityFunction.ContextProvider contextProvider, double[] densityValues, int baseX, int baseY, int baseZ, int cellWidth, int cellHeight) {
-        if (!AdrenalineConfig.nativeAquiferBatchingEnabled() || adrenaline$packedAquiferLocations == null
+        if (!ConfigRuntime.nativeAquiferBatchingEnabled() || adrenaline$packedAquiferLocations == null
             || densityValues.length != cellWidth * cellWidth * cellHeight || !adrenaline$prepareNativeFluidTable() || !adrenaline$prepareNativeGlobalFluid()) {
             return false;
         }
@@ -262,7 +262,7 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
 
     @Override
     public int adrenaline$firstDryCell(int x, int z, int minCellY, int cellCountY) {
-        if (!AdrenalineConfig.nativeAquiferBatchingEnabled() || !adrenaline$prepareNativeFluidTable() || !adrenaline$prepareNativeGlobalFluid()) {
+        if (!ConfigRuntime.nativeAquiferBatchingEnabled() || !adrenaline$prepareNativeFluidTable() || !adrenaline$prepareNativeGlobalFluid()) {
             return cellCountY;
         }
         int firstDryCell = AquiferAirBounds.firstDryCell(adrenaline$nativeFluidLevels.length, adrenaline$nativeMaximumFluidLevel, adrenaline$nativeGlobalFluidLevel,
@@ -528,7 +528,7 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
         int x = (minGridX + localX) * 16 + (packedLocation >> 8);
         int y = (minGridY + localY) * 12 + (packedLocation >> 4 & 15);
         int z = (minGridZ + localZ) * 16 + (packedLocation & 15);
-        SharedAquiferFluidStatuses sharedCache = AdrenalineConfig.aquiferStatusCacheOptimizationsEnabled() ? this.adrenaline$sharedFluidStatusCache : null;
+        SharedAquiferFluidStatuses sharedCache = ConfigRuntime.aquiferStatusCacheOptimizationsEnabled() ? this.adrenaline$sharedFluidStatusCache : null;
         long location = aquiferLocationCache[index];
         if (sharedCache != null) {
             status = sharedCache.get(location);
