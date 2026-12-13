@@ -1,13 +1,24 @@
 package net.fly.adrenaline.optimization;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.platform.BuildTarget;
 
@@ -15,12 +26,23 @@ public final class OptimizationRegistry {
 
     public static final OptimizationRegistry WORLDGEN = create();
     private final Map<Optimization, Definition> definitions;
+    private final Map<String, SourceSet> sourceSets;
 
     public OptimizationRegistry(Collection<Definition> definitions) {
+        this(definitions, Map.of());
+    }
+
+    public OptimizationRegistry(Collection<Definition> definitions, Map<String, SourceSet> sourceSets) {
+        this.sourceSets = Map.copyOf(sourceSets);
         EnumMap<Optimization, Definition> entries = new EnumMap<>(Optimization.class);
         for (Definition definition : definitions) {
             if (entries.putIfAbsent(definition.optimization(), definition) != null) {
                 throw new IllegalArgumentException("Duplicate optimization: " + definition.optimization());
+            }
+            for (Implementation implementation : definition.implementations()) {
+                for (String source : implementation.requiredSources()) {
+                    if (!this.sourceSets.containsKey(source)) throw new IllegalArgumentException("Unknown implementation sources: " + source);
+                }
             }
         }
         this.definitions = Collections.unmodifiableMap(entries);
@@ -30,99 +52,61 @@ public final class OptimizationRegistry {
         return this.definitions.values();
     }
 
+    public Map<String, SourceSet> sourceSets() {
+        return this.sourceSets;
+    }
+
     public CompiledOptimizations compile(BuildTarget target) {
-        return new CompiledOptimizations(target, this.definitions.values());
+        return new CompiledOptimizations(target, this.definitions.values(), this.sourceSets);
     }
 
     private static OptimizationRegistry create() {
-        TargetSelector existing = TargetSelector.targets(
-            BuildTarget.of("1.20.1", "fabric"), BuildTarget.of("1.20.1", "forge"),
-            BuildTarget.of("1.21.1", "fabric"), BuildTarget.of("1.21.1", "forge"), BuildTarget.of("1.21.1", "neoforge")
-        );
-        TargetSelector legacy120 = existing.and(TargetSelector.versions("1.20.1"));
-        TargetSelector legacy121 = existing.and(TargetSelector.versions("1.21.1"));
-        OptimizationRegistry registry = new OptimizationRegistry(List.of(
-            new Definition(Optimization.TERRAIN_FILL, implementation(existing, "MixinNoiseBasedChunkGenerator")),
-            new Definition(Optimization.SECTION_TERRAIN, implementation(existing, "MixinNoiseBasedChunkGenerator")),
-            new Definition(Optimization.NOISE_SLICES,
-                implementation(legacy120, "MixinNoiseChunk"),
-                implementation(legacy121, "MixinNoiseChunkCells")),
-            new Definition(Optimization.CELL_CACHE,
-                implementation(legacy120, "MixinNoiseChunk"),
-                implementation(legacy121, "MixinNoiseChunkCells")),
-            new Definition(Optimization.INTERPOLATION,
-                implementation(legacy120, "MixinNoiseChunk"),
-                implementation(legacy121, "MixinNoiseChunkCells")),
-            new Definition(Optimization.CELL_INTERPOLATION, implementation(existing, "MixinNoiseInterpolator")),
-            new Definition(Optimization.PRELIMINARY_SURFACE,
-                implementation(legacy120, "MixinNoiseChunk"),
-                implementation(legacy121, "MixinNoiseChunkPreliminarySurface")),
-            new Definition(Optimization.DENSITY_MAPPING,
-                implementation(legacy120, "MixinNoiseChunk", "MixinRandomStateMapping", "MixinRandomStateVisitor"),
-                implementation(legacy121, "MixinNoiseChunkMapping", "MixinRandomStateMapping", "MixinRandomStateVisitor")),
-            new Definition(Optimization.DENSITY_WRAPPERS,
-                implementation(legacy120, "MixinNoiseChunk"),
-                implementation(legacy121, "MixinNoiseChunkMapping")),
-            new Definition(Optimization.DENSITY_SPLINES, implementation(existing, "MixinCubicSplineMultipoint", "MixinDensityFunctionsSpline", "MixinDensityFunctionsSplineCoordinate")),
-            new Definition(Optimization.BIOME_CLIMATE,
-                implementation(legacy120, "MixinNoiseChunk"),
-                implementation(legacy121, "MixinNoiseChunkMapping")),
-            new Definition(Optimization.BIOME_FIDDLE, implementation(existing, "MixinBiomeManager")),
-            new Definition(Optimization.SURFACE_RULES, implementation(existing, "MixinSurfaceSystem")),
-            new Definition(Optimization.SURFACE_CONTEXT, implementation(existing, "MixinSurfaceSystem")),
-            new Definition(Optimization.SURFACE_COLUMN, implementation(existing, "MixinSurfaceSystem")),
-            new Definition(Optimization.SURFACE_SPANS, implementation(existing, "MixinSurfaceSystem")),
-            new Definition(Optimization.SURFACE_BIOMES, implementation(existing, "MixinSurfaceSystem", "levelgen.AdrenalineMixinSurfaceRulesContext")),
-            new Definition(Optimization.SURFACE_DEPTH_NOISE, implementation(existing, "MixinSurfaceSystem")),
-            new Definition(Optimization.SURFACE_BAND_NOISE, implementation(existing, "MixinSurfaceBandNoise")),
-            new Definition(Optimization.NATIVE_PERLIN, implementation(existing, "MixinDensityFunctionsNoise", "MixinNoiseInterpolator", "MixinNormalNoise")),
-            new Definition(Optimization.NATIVE_BLENDED_NOISE, implementation(existing, "MixinBlendedNoise")),
-            new Definition(Optimization.NATIVE_SURFACE_RULES, implementation(existing, "MixinSurfaceSystem")),
-            new Definition(Optimization.AQUIFER, implementation(existing, "MixinNoiseBasedAquifer")),
-            new Definition(Optimization.BEARDIFIER, implementation(existing, "MixinBeardifier")),
-            new Definition(Optimization.ORE_VEIN, implementation(existing, "MixinNoiseChunkOreVeinifier")),
-            new Definition(Optimization.MATERIAL_RULE, implementation(existing, "MixinNoiseChunkOreVeinifier")),
-            new Definition(Optimization.INITIAL_SPAWN, implementation(existing, "MixinMinecraftServer", "MixinServerOptimizationTakeoverDetector")),
-            new Definition(Optimization.SPAWN_RADIUS,
-                implementation(legacy120, "MixinMinecraftServer", "MixinMinecraftServerSpawnTicket"),
-                implementation(legacy121, "MixinMinecraftServer")),
-            new Definition(Optimization.SPAWN_WAIT, implementation(existing, "MixinMinecraftServer", "MixinServerOptimizationTakeoverDetector")),
-            new Definition(Optimization.TERRAIN_LOADING,
-                implementation(legacy120, "MixinReceivingLevelScreen"),
-                implementation(legacy121, "MixinLevelLoadStatusManager", "MixinReceivingLevelScreen")),
-            new Definition(Optimization.BACKGROUND_SAVE, implementation(existing, "MixinBackgroundWorldSave", "MixinClientOptimizationTakeoverDetector")),
-            new Definition(Optimization.GENERATION_DISPATCH, implementation(existing, "MixinChunkMap", "MixinChunkTaskPriorityQueueSorter")),
-            new Definition(Optimization.INLINE_GENERATION_TASKS, implementation(existing, "MixinNoiseBasedChunkGenerator")),
-            new Definition(Optimization.REGION_SCANS, implementation(existing, "MixinIOWorker")),
-            new Definition(Optimization.BIOME_CODEC, implementation(existing, "MixinChunkSerializer")),
-            new Definition(Optimization.CHUNK_SERIALIZATION, implementation(existing, "MixinChunkSerializer")),
-            new Definition(Optimization.PALETTE_PACKING, implementation(existing, "MixinPalettedContainerPacking")),
-            new Definition(Optimization.HEIGHTMAP, implementation(existing, "MixinProtoChunkHeightmaps")),
-            new Definition(Optimization.SHAPE_CACHE, implementation(existing, "MixinBlock")),
-            new Definition(Optimization.FLAT_CACHE, implementation(existing, "MixinNoiseChunkFlatCacheAllocation")),
-            new Definition(Optimization.BLENDING, implementation(existing, "MixinBlender")),
-            new Definition(Optimization.FAST_LEGACY_RANDOM, implementation(existing, "MixinNoiseBasedChunkGeneratorRandom")),
-            new Definition(Optimization.GEODE_FILTER, implementation(existing, "MixinGeodeFeature")),
-            new Definition(Optimization.PALETTE_RESIZE, implementation(existing, "MixinPalettedContainerData")),
-            new Definition(Optimization.ORE_TARGETS, implementation(existing, "MixinOreFeature")),
-            new Definition(Optimization.FEATURE_PLACEMENT, implementation(existing, "MixinPlacedFeature")),
-            new Definition(Optimization.LEAF_DISTANCE, implementation(existing, "MixinTreeFeature")),
-            new Definition(Optimization.BIOME_SEARCH, implementation(existing, "MixinClimateParameterList", "MixinClimatePositionalSearch")),
-            new Definition(Optimization.NATIVE_DENSITY,
-                implementation(legacy120, "MixinNoiseChunk", "MixinNoiseChunkCacheAllInCell"),
-                implementation(legacy121, "MixinNoiseChunkCells", "MixinNoiseChunkPreliminarySurface", "MixinNoiseChunkCacheAllInCell")),
-            new Definition(Optimization.NATIVE_AQUIFER, implementation(existing, "MixinNoiseBasedAquifer")),
-            new Definition(Optimization.NATIVE_SURFACE_NOISE, implementation(existing, "MixinSurfaceSystem", "MixinSurfaceBandNoise")),
-            new Definition(Optimization.AQUIFER_STATUS_CACHE, implementation(existing, "MixinNoiseBasedAquifer"))
-        ));
-        EnumSet<Optimization> missing = EnumSet.allOf(Optimization.class);
-        missing.removeAll(registry.definitions.keySet());
-        if (!missing.isEmpty()) throw new IllegalStateException("Missing optimization definitions: " + missing);
-        return registry;
+        try (InputStream input = OptimizationRegistry.class.getResourceAsStream("/adrenaline/optimizations.json")) {
+            if (input == null) throw new IllegalStateException("Adrenaline optimization catalog is missing");
+            JsonObject catalog = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
+            Map<String, TargetSelector> targets = new LinkedHashMap<>();
+            for (var entry : catalog.getAsJsonObject("targets").entrySet()) {
+                BuildTarget[] allowed = entry.getValue().getAsJsonArray().asList().stream().map(JsonElement::getAsString).map(value -> {
+                    String[] parts = value.split("/", -1);
+                    if (parts.length != 2) throw new IllegalArgumentException("Invalid build target: " + value);
+                    return BuildTarget.of(parts[0], parts[1]);
+                }).toArray(BuildTarget[]::new);
+                targets.put(entry.getKey(), TargetSelector.targets(allowed));
+            }
+            Map<String, SourceSet> sources = new LinkedHashMap<>();
+            for (var entry : catalog.getAsJsonObject("sources").entrySet()) {
+                JsonObject source = entry.getValue().getAsJsonObject();
+                sources.put(entry.getKey(), new SourceSet(targets(source, targets), source.get("directory").getAsString(), strings(source, "mixins")));
+            }
+            List<Definition> definitions = new ArrayList<>();
+            for (var entry : catalog.getAsJsonObject("optimizations").entrySet()) {
+                List<Implementation> implementations = new ArrayList<>();
+                for (JsonElement element : entry.getValue().getAsJsonArray()) {
+                    JsonObject implementation = element.getAsJsonObject();
+                    implementations.add(new Implementation(targets(implementation, targets), strings(implementation, "mixins"), strings(implementation, "sources")));
+                }
+                definitions.add(new Definition(Optimization.valueOf(entry.getKey()), implementations));
+            }
+            OptimizationRegistry registry = new OptimizationRegistry(definitions, sources);
+            EnumSet<Optimization> missing = EnumSet.allOf(Optimization.class);
+            missing.removeAll(registry.definitions.keySet());
+            if (!missing.isEmpty()) throw new IllegalStateException("Missing optimization definitions: " + missing);
+            return registry;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Cannot read Adrenaline optimization catalog", exception);
+        }
     }
 
-    private static Implementation implementation(TargetSelector targets, String... mixins) {
-        return new Implementation(targets, Set.of(mixins));
+    private static TargetSelector targets(JsonObject value, Map<String, TargetSelector> targets) {
+        String name = value.get("targets").getAsString();
+        TargetSelector selected = targets.get(name);
+        if (selected == null) throw new IllegalArgumentException("Unknown target profile: " + name);
+        return selected;
+    }
+
+    private static Set<String> strings(JsonObject value, String key) {
+        JsonArray array = value.getAsJsonArray(key);
+        return array == null ? Set.of() : array.asList().stream().map(JsonElement::getAsString).collect(Collectors.toUnmodifiableSet());
     }
 
     public record Definition(Optimization optimization, List<Implementation> implementations) {
@@ -132,7 +116,7 @@ public final class OptimizationRegistry {
         }
 
         public Definition(Optimization optimization, TargetSelector targets) {
-            this(optimization, implementation(targets));
+            this(optimization, new Implementation(targets, Set.of()));
         }
 
         public Definition(Optimization optimization, Implementation... implementations) {
@@ -140,9 +124,22 @@ public final class OptimizationRegistry {
         }
     }
 
-    public record Implementation(TargetSelector targets, Set<String> mixins) {
+    public record Implementation(TargetSelector targets, Set<String> mixins, Set<String> requiredSources) {
         public Implementation {
             Objects.requireNonNull(targets);
+            mixins = Set.copyOf(mixins);
+            requiredSources = Set.copyOf(requiredSources);
+        }
+
+        public Implementation(TargetSelector targets, Set<String> mixins) {
+            this(targets, mixins, Set.of());
+        }
+    }
+
+    public record SourceSet(TargetSelector targets, String directory, Set<String> mixins) {
+        public SourceSet {
+            Objects.requireNonNull(targets);
+            Objects.requireNonNull(directory);
             mixins = Set.copyOf(mixins);
         }
     }
