@@ -10,6 +10,7 @@ import com.mojang.serialization.DynamicOps;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.ChunkSerializationContext;
 import net.fly.adrenaline.util.ChunkSerializationSupport;
 import net.minecraft.core.Holder;
@@ -73,7 +74,7 @@ public abstract class MixinChunkSerializer {
         Codec<PalettedContainerRO<Holder<Biome>>> codec = ChunkSerializationSupport.biomeCodec(biomeRegistry, MixinChunkSerializer::makeBiomeCodec);
         ChunkSerializationContext context = adrenaline$currentContext();
         if (context != null && AdrenalineConfig.parallelChunkSerializationEnabled()) {
-            context.prepare(BLOCK_STATE_CODEC, codec);
+            context.prepare(BLOCK_STATE_CODEC, codec, () -> ChunkJobScheduler.get().hasSpareWorkers());
         }
         return codec;
     }

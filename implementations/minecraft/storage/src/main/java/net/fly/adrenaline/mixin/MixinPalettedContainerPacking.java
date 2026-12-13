@@ -2,7 +2,7 @@ package net.fly.adrenaline.mixin;
 
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 
 import net.fly.adrenaline.worldgen.SectionPaletteBuilder;
 import net.minecraft.core.IdMap;
@@ -18,7 +18,7 @@ public abstract class MixinPalettedContainerPacking<T> {
     @Inject(method = "pack", at = @At("HEAD"), cancellable = true)
     @ControlsOptimization(Optimization.PALETTE_PACKING)
     private void adrenaline$packPalette(IdMap<T> registry, PalettedContainer.Strategy strategy, CallbackInfoReturnable<PalettedContainerRO.PackedData<T>> cir) {
-        if (!AdrenalineConfig.palettePackingOptimizationsEnabled()) {
+        if (!ConfigRuntime.palettePackingOptimizationsEnabled()) {
             return;
         }
         @SuppressWarnings("unchecked")

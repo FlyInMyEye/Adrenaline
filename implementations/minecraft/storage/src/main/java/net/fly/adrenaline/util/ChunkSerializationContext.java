@@ -8,8 +8,8 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.fly.adrenaline.GlobalCommon;
-import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.scheduler.ChunkJobScheduler;
+import net.fly.adrenaline.config.ConfigRuntime;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -30,7 +30,7 @@ public final class ChunkSerializationContext {
         this.sections = sections;
     }
 
-    public void prepare(Codec<PalettedContainer<BlockState>> blockStateCodec, Codec<PalettedContainerRO<Holder<Biome>>> biomeCodec) {
+    public void prepare(Codec<PalettedContainer<BlockState>> blockStateCodec, Codec<PalettedContainerRO<Holder<Biome>>> biomeCodec, BooleanSupplier spareWorkers) {
         if (this.sectionTags != null) {
             return;
         }
@@ -41,7 +41,7 @@ public final class ChunkSerializationContext {
         for (int i = 0; i < this.sections.length; i++) {
             tasks[i] = new SectionTask(this.sections[i], blockStateCodec, biomeCodec, prepared[i]);
         }
-        boolean help = AdrenalineConfig.parallelWorldgenEnabled() && ChunkJobScheduler.get().hasSpareWorkers();
+        boolean help = ConfigRuntime.parallelWorldgenEnabled() && spareWorkers.getAsBoolean();
         for (SectionTask task : tasks) {
             try {
                 serializationPool.execute(task);

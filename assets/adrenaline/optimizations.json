@@ -133,6 +133,16 @@
         "MixinAquiferFluidStatus",
         "MixinNoiseBasedAquifer"
       ]
+    },
+    "storage": {
+      "targets": "legacy",
+      "directory": "implementations/minecraft/storage/src/main/java",
+      "mixins": [
+        "MixinIOWorker",
+        "MixinIOWorkerPendingStoreAccessor",
+        "MixinPalettedContainerPacking",
+        "MixinRegionFileStorageInvoker"
+      ]
     }
   },
   "optimizations": {
@@ -196,10 +206,10 @@
     "BACKGROUND_SAVE": [{"targets": "legacy", "mixins": ["MixinBackgroundWorldSave", "MixinClientOptimizationTakeoverDetector"]}],
     "GENERATION_DISPATCH": [{"targets": "legacy", "mixins": ["MixinChunkMap", "MixinChunkTaskPriorityQueueSorter"]}],
     "INLINE_GENERATION_TASKS": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"]}],
-    "REGION_SCANS": [{"targets": "legacy", "mixins": ["MixinIOWorker"]}],
-    "BIOME_CODEC": [{"targets": "legacy", "mixins": ["MixinChunkSerializer"]}],
-    "CHUNK_SERIALIZATION": [{"targets": "legacy", "mixins": ["MixinChunkSerializer"]}],
-    "PALETTE_PACKING": [{"targets": "legacy", "mixins": ["MixinPalettedContainerPacking"]}],
+    "REGION_SCANS": [{"targets": "legacy", "mixins": ["MixinIOWorker"], "sources": ["storage"]}],
+    "BIOME_CODEC": [{"targets": "legacy", "mixins": ["MixinChunkSerializer"], "sources": ["storage"]}],
+    "CHUNK_SERIALIZATION": [{"targets": "legacy", "mixins": ["MixinChunkSerializer"], "sources": ["storage"]}],
+    "PALETTE_PACKING": [{"targets": "legacy", "mixins": ["MixinPalettedContainerPacking"], "sources": ["storage"]}],
     "HEIGHTMAP": [{"targets": "legacy", "mixins": ["MixinProtoChunkHeightmaps"]}],
     "SHAPE_CACHE": [{"targets": "legacy", "mixins": ["MixinBlock"], "sources": ["shapes"]}],
     "FLAT_CACHE": [{"targets": "legacy", "mixins": ["MixinNoiseChunkFlatCacheAllocation"], "sources": ["density"]}],

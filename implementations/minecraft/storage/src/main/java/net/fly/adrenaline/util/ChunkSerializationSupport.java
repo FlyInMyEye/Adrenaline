@@ -5,7 +5,7 @@ import java.util.concurrent.ForkJoinPool;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.Tag;
@@ -23,7 +23,7 @@ public final class ChunkSerializationSupport {
     }
 
     public static Codec<PalettedContainerRO<Holder<Biome>>> biomeCodec(Registry<Biome> biomeRegistry, CodecFactory codecFactory) {
-        if (!AdrenalineConfig.biomeCodecCacheEnabled()) {
+        if (!ConfigRuntime.biomeCodecCacheEnabled()) {
             return codecFactory.create(biomeRegistry);
         }
         BiomeCodecCache cached = cachedBiomeCodec;
@@ -44,7 +44,7 @@ public final class ChunkSerializationSupport {
     }
 
     public static ForkJoinPool serializationPool() {
-        int threads = AdrenalineConfig.resolvedSerializationWorkerThreads();
+        int threads = ConfigRuntime.resolvedSerializationWorkerThreads();
         ForkJoinPool pool = serializationPool;
         if (pool != null && serializationPoolThreads == threads) {
             return pool;
