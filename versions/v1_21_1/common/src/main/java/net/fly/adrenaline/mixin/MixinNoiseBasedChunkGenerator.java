@@ -11,8 +11,8 @@ import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.natives.NativeRuntimeStats;
 import net.fly.adrenaline.scheduler.GenerationJob;
-import net.fly.adrenaline.util.WorldgenStageStats.NoiseProfile;
-import net.fly.adrenaline.util.WorldgenStageStats.NoiseSubstage;
+import net.fly.adrenaline.util.NoiseProfile;
+import net.fly.adrenaline.util.NoiseProfile.Substage;
 import net.fly.adrenaline.util.WorldgenStageStats;
 import net.fly.adrenaline.worldgen.AdrenalineCellGridAccess;
 import net.fly.adrenaline.worldgen.AdrenalineFastAquiferAccess;
@@ -111,7 +111,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
             BlockState sectionDefaultBlock = this.settings.value().defaultBlock();
             if (SectionTerrainGenerator.supports(chunk, noiseChunk, sectionDefaultBlock, minCellY, cellCountY)) {
                 if (profile != null) {
-                    profile.add(NoiseSubstage.SETUP, System.nanoTime() - phaseStart);
+                    profile.add(Substage.SETUP, System.nanoTime() - phaseStart);
                 }
                 SectionTerrainGenerator.fill(chunk, noiseChunk, sectionDefaultBlock, minCellY, cellCountY,
                     () -> this.createNoiseChunk(chunk, structureManager, blender, randomState), profile);
@@ -153,13 +153,13 @@ public abstract class MixinNoiseBasedChunkGenerator {
             zLerp[i] = lerp;
         }
         if (BuildConfig.DEBUG && profile != null) {
-            profile.add(NoiseSubstage.SETUP, System.nanoTime() - phaseStart);
+            profile.add(Substage.SETUP, System.nanoTime() - phaseStart);
             phaseStart = System.nanoTime();
         }
 
         noiseChunk.initializeForFirstCellX();
         if (BuildConfig.DEBUG && profile != null) {
-            profile.add(NoiseSubstage.SLICE_SAMPLING, System.nanoTime() - phaseStart);
+            profile.add(Substage.SLICE_SAMPLING, System.nanoTime() - phaseStart);
         }
 
         for (int cellX = 0; cellX < cellCountX; cellX++) {
@@ -168,7 +168,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
             }
             noiseChunk.advanceCellX(cellX);
             if (BuildConfig.DEBUG && profile != null) {
-                profile.add(NoiseSubstage.SLICE_SAMPLING, System.nanoTime() - phaseStart);
+                profile.add(Substage.SLICE_SAMPLING, System.nanoTime() - phaseStart);
             }
 
             for (int cellZ = 0; cellZ < cellCountZ; cellZ++) {
@@ -195,8 +195,8 @@ public abstract class MixinNoiseBasedChunkGenerator {
                     if (BuildConfig.DEBUG && profile != null) {
                         long elapsedNanos = System.nanoTime() - phaseStart;
                         long oreCacheNanos = materialAccess.adrenaline$consumeMaterialArrayFillNanos();
-                        profile.add(NoiseSubstage.CELL_CACHE, Math.max(0L, elapsedNanos - oreCacheNanos));
-                        profile.add(NoiseSubstage.ORE_CACHE, oreCacheNanos);
+                        profile.add(Substage.CELL_CACHE, Math.max(0L, elapsedNanos - oreCacheNanos));
+                        profile.add(Substage.ORE_CACHE, oreCacheNanos);
                     }
 
                     for (int yInCell = cellHeight - 1; yInCell >= 0; yInCell--) {
@@ -223,7 +223,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
                             noiseChunk.updateForY(y, (double) yInCell / (double) cellHeight);
                         }
                         if (BuildConfig.DEBUG && profile != null) {
-                            profile.add(NoiseSubstage.INTERPOLATION, System.nanoTime() - phaseStart);
+                            profile.add(Substage.INTERPOLATION, System.nanoTime() - phaseStart);
                         }
 
                         for (int xInCell = 0; xInCell < cellWidth; xInCell++) {
@@ -238,7 +238,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
                                 noiseChunk.updateForX(x, xLerp[xInCell]);
                             }
                             if (BuildConfig.DEBUG && profile != null) {
-                                profile.add(NoiseSubstage.INTERPOLATION, System.nanoTime() - phaseStart);
+                                profile.add(Substage.INTERPOLATION, System.nanoTime() - phaseStart);
                             }
 
                             for (int zInCell = 0; zInCell < cellWidth; zInCell++) {
@@ -253,7 +253,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
                                     noiseChunk.updateForZ(z, zLerp[zInCell]);
                                 }
                                 if (BuildConfig.DEBUG && profile != null) {
-                                    profile.add(NoiseSubstage.INTERPOLATION, System.nanoTime() - phaseStart);
+                                    profile.add(Substage.INTERPOLATION, System.nanoTime() - phaseStart);
                                     phaseStart = System.nanoTime();
                                 }
                                 BlockState state;
@@ -288,12 +288,12 @@ public abstract class MixinNoiseBasedChunkGenerator {
 
                                 state = this.debugPreliminarySurfaceLevel(noiseChunk, x, y, z, state);
                                 if (BuildConfig.DEBUG && profile != null) {
-                                    profile.add(NoiseSubstage.BLOCK_STATE, System.nanoTime() - phaseStart);
+                                    profile.add(Substage.BLOCK_STATE, System.nanoTime() - phaseStart);
                                     phaseStart = System.nanoTime();
                                 }
                                 if (state == AIR || SharedConstants.debugVoidTerrain(chunkPos)) {
                                     if (BuildConfig.DEBUG && profile != null) {
-                                        profile.add(NoiseSubstage.BLOCK_WRITE, System.nanoTime() - phaseStart);
+                                        profile.add(Substage.BLOCK_WRITE, System.nanoTime() - phaseStart);
                                     }
                                     continue;
                                 }
@@ -306,7 +306,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
                                     chunk.markPosForPostprocessing(mutableBlockPos);
                                 }
                                 if (BuildConfig.DEBUG && profile != null) {
-                                    profile.add(NoiseSubstage.BLOCK_WRITE, System.nanoTime() - phaseStart);
+                                    profile.add(Substage.BLOCK_WRITE, System.nanoTime() - phaseStart);
                                 }
                             }
                         }
@@ -320,7 +320,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
                 }
                 noiseChunk.swapSlices();
                 if (BuildConfig.DEBUG && profile != null) {
-                    profile.add(NoiseSubstage.SLICE_SAMPLING, System.nanoTime() - phaseStart);
+                    profile.add(Substage.SLICE_SAMPLING, System.nanoTime() - phaseStart);
                 }
             }
         }
@@ -345,7 +345,7 @@ public abstract class MixinNoiseBasedChunkGenerator {
 
         chunk.initializeLightSources();
         if (BuildConfig.DEBUG && profile != null) {
-            profile.add(NoiseSubstage.FINALIZE, System.nanoTime() - phaseStart);
+            profile.add(Substage.FINALIZE, System.nanoTime() - phaseStart);
             WorldgenStageStats.finishNoiseProfile(profile);
         }
         cir.setReturnValue(chunk);

@@ -3,12 +3,12 @@ package net.fly.adrenaline.worldgen;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
-import net.fly.adrenaline.BuildConfig;
+import net.fly.adrenaline.platform.BuildInfo;
 import net.fly.adrenaline.GlobalCommon;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.mixin.MixinNoiseChunkAccessor;
-import net.fly.adrenaline.util.WorldgenStageStats.NoiseProfile;
-import net.fly.adrenaline.util.WorldgenStageStats.NoiseSubstage;
+import net.fly.adrenaline.util.NoiseProfile;
+import net.fly.adrenaline.util.NoiseProfile.Substage;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 
 public final class SectionTerrainGenerator {
 
-    private static final int VERIFY_INTERVAL = BuildConfig.DEBUG ? Math.max(0, Integer.getInteger("adrenaline.sectionVerifyInterval", 64)) : 0;
+    private static final int VERIFY_INTERVAL = BuildInfo.current().debug() ? Math.max(0, Integer.getInteger("adrenaline.sectionVerifyInterval", 64)) : 0;
     private static final AtomicLong SEQUENCE = new AtomicLong();
     private static final AtomicBoolean VERIFIED = new AtomicBoolean(true);
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
@@ -33,11 +33,11 @@ public final class SectionTerrainGenerator {
     }
 
     public static boolean enabled() {
-        return AdrenalineConfig.sectionTerrainOptimizationsEnabled() && VERIFIED.get();
+        return ConfigRuntime.sectionTerrainOptimizationsEnabled() && VERIFIED.get();
     }
 
     public static boolean supports(ChunkAccess chunk, NoiseChunk noise, BlockState defaultBlock, int minCellY, int cellCountY) {
-        if (!enabled() || !AdrenalineConfig.noiseSliceOptimizationsEnabled() || !AdrenalineConfig.cellCacheOptimizationsEnabled() || !AdrenalineConfig.nativeAquiferBatchingEnabled()
+        if (!enabled() || !ConfigRuntime.noiseSliceOptimizationsEnabled() || !ConfigRuntime.cellCacheOptimizationsEnabled() || !ConfigRuntime.nativeAquiferBatchingEnabled()
             || !SectionPaletteBuilder.available() || chunk.isUpgrading() || noise.getBlender() != Blender.empty()
             || SharedConstants.debugVoidTerrain(chunk.getPos())
             || defaultBlock.isAir() || !defaultBlock.getFluidState().isEmpty()
@@ -81,7 +81,7 @@ public final class SectionTerrainGenerator {
                 }
             }
             if (noiseProfile != null) {
-                noiseProfile.add(NoiseSubstage.SLICE_SAMPLING, System.nanoTime() - sampleStarted);
+                noiseProfile.add(Substage.SLICE_SAMPLING, System.nanoTime() - sampleStarted);
             }
             long airBoundsStarted = noiseProfile == null ? 0L : System.nanoTime();
             var airCells = lattice.airCells(sectionNoise.adrenaline$sectionDensityProgram(), aquifer, baseX, baseZ, minCellY, cellCountY);
@@ -92,7 +92,7 @@ public final class SectionTerrainGenerator {
                 cellLimit = Math.max(cellLimit, firstAirCell);
             }
             if (noiseProfile != null) {
-                noiseProfile.add(NoiseSubstage.CELL_CACHE, System.nanoTime() - airBoundsStarted);
+                noiseProfile.add(Substage.CELL_CACHE, System.nanoTime() - airBoundsStarted);
             }
             for (int sectionIndex = chunk.getSectionsCount() - 1; sectionIndex >= 0; sectionIndex--) {
                 if (reference == null && sectionIndex * 2 >= cellLimit) {
@@ -113,7 +113,7 @@ public final class SectionTerrainGenerator {
                             if (airCandidates != null && cellY >= airCandidates[cellX * 4 + cellZ]) {
                                 if (sectionNoise.adrenaline$selectSectionCell(cellY, cellZ)) {
                                     if (noiseProfile != null) {
-                                        noiseProfile.add(NoiseSubstage.CELL_CACHE, System.nanoTime() - startedNanos);
+                                        noiseProfile.add(Substage.CELL_CACHE, System.nanoTime() - startedNanos);
                                     }
                                     continue;
                                 }
@@ -126,14 +126,14 @@ public final class SectionTerrainGenerator {
                             if (noiseProfile != null) {
                                 long elapsedNanos = System.nanoTime() - startedNanos;
                                 long oreNanos = material.adrenaline$consumeMaterialArrayFillNanos();
-                                noiseProfile.add(NoiseSubstage.CELL_CACHE, Math.max(0L, elapsedNanos - oreNanos));
-                                noiseProfile.add(NoiseSubstage.ORE_CACHE, oreNanos);
+                                noiseProfile.add(Substage.CELL_CACHE, Math.max(0L, elapsedNanos - oreNanos));
+                                noiseProfile.add(Substage.ORE_CACHE, oreNanos);
                             }
                             startedNanos = noiseProfile == null ? 0L : System.nanoTime();
                             fillCell(buffer, noise, material, aquifer, defaultBlock, density, prepared,
                                 cellX * 4, sectionY + half * 8, cellZ * 4, baseX, baseZ);
                             if (noiseProfile != null) {
-                                noiseProfile.add(NoiseSubstage.BLOCK_STATE, System.nanoTime() - startedNanos);
+                                noiseProfile.add(Substage.BLOCK_STATE, System.nanoTime() - startedNanos);
                             }
                         }
                     }
@@ -162,7 +162,7 @@ public final class SectionTerrainGenerator {
                     chunk.markPosForPostprocessing(position);
                 }
                 if (noiseProfile != null) {
-                    noiseProfile.add(NoiseSubstage.BLOCK_WRITE, System.nanoTime() - startedNanos);
+                    noiseProfile.add(Substage.BLOCK_WRITE, System.nanoTime() - startedNanos);
                 }
             }
         } finally {
@@ -179,7 +179,7 @@ public final class SectionTerrainGenerator {
         }
         chunk.initializeLightSources();
         if (noiseProfile != null) {
-            noiseProfile.add(NoiseSubstage.FINALIZE, System.nanoTime() - startedNanos);
+            noiseProfile.add(Substage.FINALIZE, System.nanoTime() - startedNanos);
         }
         if (corrected) {
             VERIFIED.set(false);

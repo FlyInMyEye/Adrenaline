@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.util.NonAtomicLegacyRandomSource;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -24,7 +24,7 @@ public class MixinNoiseBasedChunkGeneratorRandom {
     )
     @ControlsOptimization(Optimization.FAST_LEGACY_RANDOM)
     private LegacyRandomSource adrenaline$createLegacyRandomSource(long seed, Operation<LegacyRandomSource> original) {
-        if (!AdrenalineConfig.fastLegacyRandomEnabled()) {
+        if (!ConfigRuntime.fastLegacyRandomEnabled()) {
             return original.call(seed);
         }
         return new NonAtomicLegacyRandomSource(seed);

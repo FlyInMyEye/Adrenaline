@@ -2,8 +2,8 @@ package net.fly.adrenaline.mixin;
 
 import java.util.List;
 
-import net.fly.adrenaline.config.AdrenalineConfig;
-import net.fly.adrenaline.BuildConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
+import net.fly.adrenaline.platform.BuildInfo;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.mixin.levelgen.AdrenalineMixinCacheAllInCellAccessor;
@@ -71,7 +71,7 @@ public class MixinNoiseChunkOreVeinifier implements AdrenalineNoiseChunkMaterial
     @ControlsOptimization(value = Optimization.ORE_VEIN, local = true)
     private NoiseChunk.BlockStateFiller adrenaline$fastOreVeinifier(DensityFunction veinToggle, DensityFunction veinRidged, DensityFunction veinGap, PositionalRandomFactory randomFactory) {
         NoiseChunk.BlockStateFiller filler;
-        if (!AdrenalineConfig.oreVeinOptimizationsEnabled()) {
+        if (!ConfigRuntime.oreVeinOptimizationsEnabled()) {
             filler = MixinOreVeinifierInvoker.adrenaline$create(veinToggle, veinRidged, veinGap, randomFactory);
         } else {
             this.adrenaline$veinToggle = veinToggle;
@@ -123,7 +123,7 @@ public class MixinNoiseChunkOreVeinifier implements AdrenalineNoiseChunkMaterial
     @Inject(method = "<init>", at = @At("TAIL"))
     @ControlsOptimization(value = Optimization.MATERIAL_RULE, local = true)
     private void adrenaline$captureMaterialPath(CallbackInfo ci) {
-        if (!AdrenalineConfig.materialRuleOptimizationsEnabled() || this.cellCaches.isEmpty()
+        if (!ConfigRuntime.materialRuleOptimizationsEnabled() || this.cellCaches.isEmpty()
             || !(this.blockStateRule instanceof AdrenalineMaterialRuleListAccess rules)) {
             return;
         }
@@ -157,7 +157,7 @@ public class MixinNoiseChunkOreVeinifier implements AdrenalineNoiseChunkMaterial
 
     @Override
     public boolean adrenaline$hasPrecomputedMaterialPath() {
-        return AdrenalineConfig.cellCacheOptimizationsEnabled() && this.adrenaline$hasDirectMaterialPath
+        return ConfigRuntime.cellCacheOptimizationsEnabled() && this.adrenaline$hasDirectMaterialPath
             && (this.adrenaline$oreVeinFiller == null || this.adrenaline$veinToggleValues != null);
     }
 
@@ -175,7 +175,7 @@ public class MixinNoiseChunkOreVeinifier implements AdrenalineNoiseChunkMaterial
                 return;
             }
         }
-        long startedNanos = BuildConfig.DEBUG ? System.nanoTime() : 0L;
+        long startedNanos = BuildInfo.current().debug() ? System.nanoTime() : 0L;
         if (!this.adrenaline$materialEvaluatorsInitialized) {
             this.adrenaline$veinToggleEvaluator = CellDensityCompiler.compile(this.adrenaline$veinToggle);
             this.adrenaline$veinRidgedEvaluator = CellDensityCompiler.compile(this.adrenaline$veinRidged);
@@ -183,7 +183,7 @@ public class MixinNoiseChunkOreVeinifier implements AdrenalineNoiseChunkMaterial
         }
         this.adrenaline$fillMaterialArray(this.adrenaline$veinToggleEvaluator, this.adrenaline$veinToggle, this.adrenaline$veinToggleValues, contextProvider);
         this.adrenaline$fillMaterialArray(this.adrenaline$veinRidgedEvaluator, this.adrenaline$veinRidged, this.adrenaline$veinRidgedValues, contextProvider);
-        this.adrenaline$materialArrayFillNanos = BuildConfig.DEBUG ? System.nanoTime() - startedNanos : 0L;
+        this.adrenaline$materialArrayFillNanos = BuildInfo.current().debug() ? System.nanoTime() - startedNanos : 0L;
     }
 
     @Unique
@@ -207,7 +207,7 @@ public class MixinNoiseChunkOreVeinifier implements AdrenalineNoiseChunkMaterial
         if (this.adrenaline$oreVeinFiller == null) {
             return null;
         }
-        if (this.adrenaline$veinToggleValues == null || !AdrenalineConfig.cellCacheOptimizationsEnabled()) {
+        if (this.adrenaline$veinToggleValues == null || !ConfigRuntime.cellCacheOptimizationsEnabled()) {
             return this.adrenaline$oreVeinFiller.calculate(context);
         }
 

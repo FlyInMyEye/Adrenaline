@@ -124,15 +124,12 @@
     "terrain": {
       "targets": "legacy",
       "directory": "implementations/minecraft/terrain/src/main/java",
-      "mixins": [
-        "MixinHeightmapAccessor",
-        "MixinLevelChunkSectionAccessor"
-      ]
+      "mixins": ["MixinHeightmapAccessor", "MixinLegacyRandomSourceAccessor", "MixinLevelChunkSectionAccessor", "MixinMaterialRuleList", "MixinNoiseBasedChunkGeneratorRandom", "MixinNoiseChunkOreVeinifier", "MixinOreVeinifierInvoker", "levelgen.AdrenalineMixinCacheAllInCellAccessor"]
     }
   },
   "optimizations": {
-    "TERRAIN_FILL": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"]}],
-    "SECTION_TERRAIN": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"]}],
+    "TERRAIN_FILL": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"], "sources": ["terrain"]}],
+    "SECTION_TERRAIN": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"], "sources": ["terrain"]}],
     "NOISE_SLICES": [
       {"targets": "mc120", "mixins": ["MixinNoiseChunk"], "sources": ["density"]},
       {"targets": "mc121", "mixins": ["MixinNoiseChunkCells"], "sources": ["density"]}
@@ -176,8 +173,8 @@
     "NATIVE_SURFACE_RULES": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem"], "sources": ["surface", "terrain", "hooks"]}],
     "AQUIFER": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"]}],
     "BEARDIFIER": [{"targets": "legacy", "mixins": ["MixinBeardifier"]}],
-    "ORE_VEIN": [{"targets": "legacy", "mixins": ["MixinNoiseChunkOreVeinifier"]}],
-    "MATERIAL_RULE": [{"targets": "legacy", "mixins": ["MixinNoiseChunkOreVeinifier"]}],
+    "ORE_VEIN": [{"targets": "legacy", "mixins": ["MixinNoiseChunkOreVeinifier"], "sources": ["terrain"]}],
+    "MATERIAL_RULE": [{"targets": "legacy", "mixins": ["MixinNoiseChunkOreVeinifier"], "sources": ["terrain"]}],
     "INITIAL_SPAWN": [{"targets": "legacy", "mixins": ["MixinMinecraftServer", "MixinServerOptimizationTakeoverDetector"]}],
     "SPAWN_RADIUS": [
       {"targets": "mc120", "mixins": ["MixinMinecraftServer", "MixinMinecraftServerSpawnTicket"]},
@@ -199,7 +196,7 @@
     "SHAPE_CACHE": [{"targets": "legacy", "mixins": ["MixinBlock"], "sources": ["shapes"]}],
     "FLAT_CACHE": [{"targets": "legacy", "mixins": ["MixinNoiseChunkFlatCacheAllocation"], "sources": ["density"]}],
     "BLENDING": [{"targets": "legacy", "mixins": ["MixinBlender"], "sources": ["density"]}],
-    "FAST_LEGACY_RANDOM": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGeneratorRandom"]}],
+    "FAST_LEGACY_RANDOM": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGeneratorRandom"], "sources": ["terrain"]}],
     "GEODE_FILTER": [{"targets": "legacy", "mixins": ["MixinGeodeFeature"], "sources": ["noise_data", "features", "hooks"]}],
     "PALETTE_RESIZE": [{"targets": "legacy", "mixins": ["MixinPalettedContainerData"], "sources": ["features", "hooks"]}],
     "ORE_TARGETS": [{"targets": "legacy", "mixins": ["MixinOreFeature"], "sources": ["features", "hooks"]}],

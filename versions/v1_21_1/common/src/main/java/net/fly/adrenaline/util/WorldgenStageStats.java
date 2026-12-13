@@ -14,6 +14,7 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fly.adrenaline.BuildConfig;
+import net.fly.adrenaline.util.NoiseProfile.Substage;
 import net.fly.adrenaline.natives.NativeRuntimeStats.StageTimer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -23,7 +24,7 @@ public final class WorldgenStageStats {
     private static final List<ChunkStatus> STATUSES = ChunkStatus.getStatusList();
     private static final AtomicLongArray AVERAGE_NANOS = new AtomicLongArray(STATUSES.size());
     private static final AtomicLongArray NATIVE_AVERAGE_NANOS = new AtomicLongArray(STATUSES.size());
-    private static final NoiseSubstage[] NOISE_SUBSTAGES = NoiseSubstage.values();
+    private static final Substage[] NOISE_SUBSTAGES = Substage.values();
     private static final AtomicLongArray NOISE_AVERAGE_NANOS = new AtomicLongArray(NOISE_SUBSTAGES.length);
     private static final ConcurrentHashMap<StageKey, SchedulingState> STAGE_SCHEDULING = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Long, ChunkScheduling> CHUNK_SCHEDULING = new ConcurrentHashMap<>();
@@ -188,11 +189,11 @@ public final class WorldgenStageStats {
     }
 
     public static void finishNoiseProfile(NoiseProfile profile) {
-        if (!BuildConfig.DEBUG || profile == null || EPOCH.get() != profile.epoch) {
+        if (!BuildConfig.DEBUG || profile == null || EPOCH.get() != profile.epoch()) {
             return;
         }
         for (int i = 0; i < NOISE_SUBSTAGES.length; i++) {
-            updateAverage(NOISE_AVERAGE_NANOS, i, profile.elapsedNanos[i]);
+            updateAverage(NOISE_AVERAGE_NANOS, i, profile.elapsedNanos(i));
         }
     }
 
@@ -290,9 +291,9 @@ public final class WorldgenStageStats {
         }
         if (noiseIndex >= 0) {
             List<StageTiming> noiseTimings = new ArrayList<>(NOISE_SUBSTAGES.length);
-            for (NoiseSubstage substage : NOISE_SUBSTAGES) {
+            for (Substage substage : NOISE_SUBSTAGES) {
                 int index = substage.ordinal();
-                noiseTimings.add(new StageTiming("  " + substage.displayName, NOISE_AVERAGE_NANOS.get(index)));
+                noiseTimings.add(new StageTiming("  " + substage.displayName(), NOISE_AVERAGE_NANOS.get(index)));
             }
             timings.addAll(noiseIndex + 1, noiseTimings);
         }
@@ -321,23 +322,6 @@ public final class WorldgenStageStats {
         } while (!averages.compareAndSet(index, current, updated));
     }
 
-    public enum NoiseSubstage {
-        SETUP("SETUP"),
-        SLICE_SAMPLING("SLICE SAMPLING"),
-        CELL_CACHE("CELL CACHE"),
-        ORE_CACHE("ORE CACHE"),
-        INTERPOLATION("INTERPOLATION"),
-        BLOCK_STATE("BLOCK STATE"),
-        BLOCK_WRITE("BLOCK WRITE"),
-        FINALIZE("FINALIZE");
-
-        private final String displayName;
-
-        NoiseSubstage(String displayName) {
-            this.displayName = displayName;
-        }
-    }
-
     public enum WaitingReason {
         DEPENDENCY("DEPENDENCY"),
         CAPACITY("CAPACITY"),
@@ -349,19 +333,6 @@ public final class WorldgenStageStats {
 
         WaitingReason(String displayName) {
             this.displayName = displayName;
-        }
-    }
-
-    public static final class NoiseProfile {
-        private final long epoch;
-        private final long[] elapsedNanos = new long[NOISE_SUBSTAGES.length];
-
-        private NoiseProfile(long epoch) {
-            this.epoch = epoch;
-        }
-
-        public void add(NoiseSubstage substage, long elapsedNanos) {
-            this.elapsedNanos[substage.ordinal()] += elapsedNanos;
         }
     }
 
