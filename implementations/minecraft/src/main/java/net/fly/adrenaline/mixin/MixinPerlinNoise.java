@@ -2,6 +2,7 @@ package net.fly.adrenaline.mixin;
 
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import net.fly.adrenaline.natives.PerlinNativeSampler;
+import net.fly.adrenaline.natives.PerlinNoiseData;
 import net.fly.adrenaline.worldgen.AdrenalinePerlinNativeAccess;
 import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 import net.minecraft.world.level.levelgen.synth.PerlinNoise;
@@ -24,7 +25,7 @@ public abstract class MixinPerlinNoise implements AdrenalinePerlinNativeAccess {
     public PerlinNativeSampler.Data adrenaline$getNativeData() {
         PerlinNativeSampler.Data data = this.adrenaline$nativeData;
         if (data == null) {
-            data = PerlinNativeSampler.create(this.noiseLevels, this.amplitudes, this.lowestFreqValueFactor, this.lowestFreqInputFactor);
+            data = PerlinNoiseData.create(this.noiseLevels, this.amplitudes, this.lowestFreqValueFactor, this.lowestFreqInputFactor);
             this.adrenaline$nativeData = data;
         }
         return data;

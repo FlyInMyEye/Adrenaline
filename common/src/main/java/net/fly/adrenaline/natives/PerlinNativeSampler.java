@@ -3,10 +3,7 @@ package net.fly.adrenaline.natives;
 import java.lang.ref.Reference;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import it.unimi.dsi.fastutil.doubles.DoubleList;
-import net.fly.adrenaline.mixin.levelgen.AdrenalineMixinImprovedNoiseAccess;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
-import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 
 public final class PerlinNativeSampler {
 
@@ -91,45 +88,21 @@ public final class PerlinNativeSampler {
 
     private static native long address0(ByteBuffer packed);
 
-    public static Data create(ImprovedNoise[] noiseLevels, DoubleList amplitudes, double lowestFreqValueFactor, double lowestFreqInputFactor) {
-        if (!AdrenalineNatives.isAvailable(Feature.NOISE_DATA)) {
-            return Data.UNAVAILABLE;
-        }
+    public static int dataBytes(int octaves) {
+        if (octaves < 0) throw new IllegalArgumentException("Negative octave count");
+        return Math.addExact(16, Math.multiplyExact(octaves, 289));
+    }
+
+    public static Data unavailable() {
+        return Data.UNAVAILABLE;
+    }
+
+    public static Data create(ByteBuffer packed, int octaves) {
+        if (!AdrenalineNatives.isAvailable(Feature.NOISE_DATA)) return Data.UNAVAILABLE;
         try {
-            int octaves = noiseLevels.length;
-            ByteBuffer packed = ByteBuffer.allocateDirect(16 + octaves * 33 + octaves * 256).order(ByteOrder.nativeOrder());
-            packed.putDouble(lowestFreqValueFactor);
-            packed.putDouble(lowestFreqInputFactor);
-            for (int i = 0; i < octaves; i++) {
-                packed.putDouble(amplitudes.getDouble(i));
+            if (!packed.isDirect() || packed.order() != ByteOrder.nativeOrder() || packed.capacity() < dataBytes(octaves)) {
+                throw new IllegalArgumentException("Invalid packed noise data");
             }
-            for (int i = 0; i < octaves; i++) {
-                ImprovedNoise noise = noiseLevels[i];
-                if (noise == null) {
-                    packed.putDouble(0.0D);
-                    packed.putDouble(0.0D);
-                    packed.putDouble(0.0D);
-                } else {
-                    AdrenalineMixinImprovedNoiseAccess access = (AdrenalineMixinImprovedNoiseAccess) (Object) noise;
-                    packed.putDouble(access.adrenaline$getXo());
-                    packed.putDouble(access.adrenaline$getYo());
-                    packed.putDouble(access.adrenaline$getZo());
-                }
-            }
-            for (int i = 0; i < octaves; i++) {
-                packed.put((byte) (noiseLevels[i] == null ? 0 : 1));
-            }
-            for (int i = 0; i < octaves; i++) {
-                ImprovedNoise noise = noiseLevels[i];
-                if (noise == null) {
-                    for (int index = 0; index < 256; index++) {
-                        packed.put((byte) 0);
-                    }
-                } else {
-                    packed.put(((AdrenalineMixinImprovedNoiseAccess) (Object) noise).adrenaline$getPermutation());
-                }
-            }
-            packed.clear();
             return new Data(packed, octaves, address0(packed));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.NOISE_DATA, exception);
