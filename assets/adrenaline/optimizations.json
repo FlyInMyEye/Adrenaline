@@ -37,40 +37,88 @@
         "MixinRepeatingPlacementInvoker",
         "MixinTreeFeature"
       ]
+    },
+    "density": {
+      "targets": "legacy",
+      "directory": "implementations/minecraft/density/src/main/java",
+      "mixins": [
+        "MixinBlendedNoise",
+        "MixinBlender",
+        "MixinCubicSplineMultipoint",
+        "MixinCubicSplineMultipointInvoker",
+        "MixinDensityFunctionsAp2",
+        "MixinDensityFunctionsBeardifierMarker",
+        "MixinDensityFunctionsBlendDensity",
+        "MixinDensityFunctionsClamp",
+        "MixinDensityFunctionsConstant",
+        "MixinDensityFunctionsHolderHolder",
+        "MixinDensityFunctionsMapped",
+        "MixinDensityFunctionsMapping",
+        "MixinDensityFunctionsMulOrAdd",
+        "MixinDensityFunctionsNoise",
+        "MixinDensityFunctionsRangeChoice",
+        "MixinDensityFunctionsShift",
+        "MixinDensityFunctionsShiftA",
+        "MixinDensityFunctionsShiftB",
+        "MixinDensityFunctionsShiftedNoise",
+        "MixinDensityFunctionsSpline",
+        "MixinDensityFunctionsSplineCoordinate",
+        "MixinDensityFunctionsWeirdScaledSampler",
+        "MixinDensityFunctionsYClampedGradient",
+        "MixinNoiseChunkAccessor",
+        "MixinNoiseChunkBlenderAllocation",
+        "MixinNoiseChunkCacheAllInCell",
+        "MixinNoiseChunkCacheOnce",
+        "MixinNoiseChunkFlatCacheAllocation",
+        "MixinNoiseInterpolator",
+        "MixinNormalNoise",
+        "MixinRandomStateMapping",
+        "levelgen.AdrenalineMixinNoiseInterpolatorView"
+      ]
+    },
+    "biomes": {
+      "targets": "legacy",
+      "directory": "implementations/minecraft/biomes/src/main/java",
+      "mixins": [
+        "MixinClimateParameterList",
+        "MixinClimatePositionalSearch",
+        "MixinClimateRTree",
+        "MixinStreamsClimateSampler"
+      ]
     }
   },
   "optimizations": {
     "TERRAIN_FILL": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"]}],
     "SECTION_TERRAIN": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"]}],
     "NOISE_SLICES": [
-      {"targets": "mc120", "mixins": ["MixinNoiseChunk"]},
-      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells"]}
+      {"targets": "mc120", "mixins": ["MixinNoiseChunk"], "sources": ["density"]},
+      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells"], "sources": ["density"]}
     ],
     "CELL_CACHE": [
-      {"targets": "mc120", "mixins": ["MixinNoiseChunk"]},
-      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells"]}
+      {"targets": "mc120", "mixins": ["MixinNoiseChunk"], "sources": ["density"]},
+      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells"], "sources": ["density"]}
     ],
     "INTERPOLATION": [
-      {"targets": "mc120", "mixins": ["MixinNoiseChunk"]},
-      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells"]}
+      {"targets": "mc120", "mixins": ["MixinNoiseChunk"], "sources": ["density"]},
+      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells"], "sources": ["density"]}
     ],
-    "CELL_INTERPOLATION": [{"targets": "legacy", "mixins": ["MixinNoiseInterpolator"]}],
+    "CELL_INTERPOLATION": [{"targets": "legacy", "mixins": ["MixinNoiseInterpolator"], "sources": ["density"]}],
     "PRELIMINARY_SURFACE": [
       {"targets": "mc120", "mixins": ["MixinNoiseChunk"]},
       {"targets": "mc121", "mixins": ["MixinNoiseChunkPreliminarySurface"]}
     ],
     "DENSITY_MAPPING": [
-      {"targets": "mc120", "mixins": ["MixinNoiseChunk", "MixinRandomStateMapping", "MixinRandomStateVisitor"]},
-      {"targets": "mc121", "mixins": ["MixinNoiseChunkMapping", "MixinRandomStateMapping", "MixinRandomStateVisitor"]}
+      {"targets": "mc120", "mixins": ["MixinNoiseChunk", "MixinRandomStateMapping", "MixinRandomStateVisitor"], "sources": ["density"]},
+      {"targets": "mc121", "mixins": ["MixinNoiseChunkMapping", "MixinRandomStateMapping", "MixinRandomStateVisitor"], "sources": ["density"]}
     ],
     "DENSITY_WRAPPERS": [
-      {"targets": "mc120", "mixins": ["MixinNoiseChunk"]},
-      {"targets": "mc121", "mixins": ["MixinNoiseChunkMapping"]}
+      {"targets": "mc120", "mixins": ["MixinNoiseChunk"], "sources": ["density"]},
+      {"targets": "mc121", "mixins": ["MixinNoiseChunkMapping"], "sources": ["density"]}
     ],
-    "DENSITY_SPLINES": [{"targets": "legacy", "mixins": ["MixinCubicSplineMultipoint", "MixinDensityFunctionsSpline", "MixinDensityFunctionsSplineCoordinate"]}],
+    "DENSITY_SPLINES": [{"targets": "legacy", "mixins": ["MixinCubicSplineMultipoint", "MixinDensityFunctionsSpline", "MixinDensityFunctionsSplineCoordinate"], "sources": ["density"]}],
     "BIOME_CLIMATE": [
-      {"targets": "mc120", "mixins": ["MixinNoiseChunk"]},
-      {"targets": "mc121", "mixins": ["MixinNoiseChunkMapping"]}
+      {"targets": "mc120", "mixins": ["MixinNoiseChunk"], "sources": ["density", "biomes"]},
+      {"targets": "mc121", "mixins": ["MixinNoiseChunkMapping"], "sources": ["density", "biomes"]}
     ],
     "BIOME_FIDDLE": [{"targets": "legacy", "mixins": ["MixinBiomeManager"]}],
     "SURFACE_RULES": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem"]}],
@@ -80,8 +128,8 @@
     "SURFACE_BIOMES": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem", "levelgen.AdrenalineMixinSurfaceRulesContext"]}],
     "SURFACE_DEPTH_NOISE": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem"]}],
     "SURFACE_BAND_NOISE": [{"targets": "legacy", "mixins": ["MixinSurfaceBandNoise"]}],
-    "NATIVE_PERLIN": [{"targets": "legacy", "mixins": ["MixinDensityFunctionsNoise", "MixinNoiseInterpolator", "MixinNormalNoise"], "sources": ["noise_data"]}],
-    "NATIVE_BLENDED_NOISE": [{"targets": "legacy", "mixins": ["MixinBlendedNoise"], "sources": ["noise_data"]}],
+    "NATIVE_PERLIN": [{"targets": "legacy", "mixins": ["MixinDensityFunctionsNoise", "MixinNoiseInterpolator", "MixinNormalNoise"], "sources": ["noise_data", "density"]}],
+    "NATIVE_BLENDED_NOISE": [{"targets": "legacy", "mixins": ["MixinBlendedNoise"], "sources": ["noise_data", "density"]}],
     "NATIVE_SURFACE_RULES": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem"]}],
     "AQUIFER": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"]}],
     "BEARDIFIER": [{"targets": "legacy", "mixins": ["MixinBeardifier"]}],
@@ -106,18 +154,18 @@
     "PALETTE_PACKING": [{"targets": "legacy", "mixins": ["MixinPalettedContainerPacking"]}],
     "HEIGHTMAP": [{"targets": "legacy", "mixins": ["MixinProtoChunkHeightmaps"]}],
     "SHAPE_CACHE": [{"targets": "legacy", "mixins": ["MixinBlock"], "sources": ["shapes"]}],
-    "FLAT_CACHE": [{"targets": "legacy", "mixins": ["MixinNoiseChunkFlatCacheAllocation"]}],
-    "BLENDING": [{"targets": "legacy", "mixins": ["MixinBlender"]}],
+    "FLAT_CACHE": [{"targets": "legacy", "mixins": ["MixinNoiseChunkFlatCacheAllocation"], "sources": ["density"]}],
+    "BLENDING": [{"targets": "legacy", "mixins": ["MixinBlender"], "sources": ["density"]}],
     "FAST_LEGACY_RANDOM": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGeneratorRandom"]}],
     "GEODE_FILTER": [{"targets": "legacy", "mixins": ["MixinGeodeFeature"], "sources": ["noise_data", "features", "hooks"]}],
     "PALETTE_RESIZE": [{"targets": "legacy", "mixins": ["MixinPalettedContainerData"], "sources": ["features", "hooks"]}],
     "ORE_TARGETS": [{"targets": "legacy", "mixins": ["MixinOreFeature"], "sources": ["features", "hooks"]}],
     "FEATURE_PLACEMENT": [{"targets": "legacy", "mixins": ["MixinPlacedFeature"], "sources": ["features", "hooks"]}],
     "LEAF_DISTANCE": [{"targets": "legacy", "mixins": ["MixinTreeFeature"], "sources": ["features", "hooks"]}],
-    "BIOME_SEARCH": [{"targets": "legacy", "mixins": ["MixinClimateParameterList", "MixinClimatePositionalSearch"]}],
+    "BIOME_SEARCH": [{"targets": "legacy", "mixins": ["MixinClimateParameterList", "MixinClimatePositionalSearch"], "sources": ["density", "biomes"]}],
     "NATIVE_DENSITY": [
-      {"targets": "mc120", "mixins": ["MixinNoiseChunk", "MixinNoiseChunkCacheAllInCell"]},
-      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells", "MixinNoiseChunkPreliminarySurface", "MixinNoiseChunkCacheAllInCell"]}
+      {"targets": "mc120", "mixins": ["MixinNoiseChunk", "MixinNoiseChunkCacheAllInCell"], "sources": ["density"]},
+      {"targets": "mc121", "mixins": ["MixinNoiseChunkCells", "MixinNoiseChunkPreliminarySurface", "MixinNoiseChunkCacheAllInCell"], "sources": ["density"]}
     ],
     "NATIVE_AQUIFER": [{"targets": "legacy", "mixins": ["MixinNoiseBasedAquifer"]}],
     "NATIVE_SURFACE_NOISE": [{"targets": "legacy", "mixins": ["MixinSurfaceSystem", "MixinSurfaceBandNoise"], "sources": ["noise_data"]}],
