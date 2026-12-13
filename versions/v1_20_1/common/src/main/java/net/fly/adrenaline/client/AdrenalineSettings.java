@@ -122,10 +122,14 @@ final class AdrenalineSettings {
                     return Component.translatable("gui.adrenaline.config.native_unavailable");
                 }
             }
-            for (Requirement required : this.requirements) {
-                if (!required.test().apply(draft)) {
-                    return Component.translatable("gui.adrenaline.config.requires", Component.translatable("gui.adrenaline.config." + required.key()));
+            Requirement required = this.unmetRequirement(draft);
+            if (required != null) {
+                MutableComponent names = Component.empty();
+                for (SettingsCatalog.Setting parent : required.anyOf()) {
+                    if (!names.getString().isEmpty()) names.append(" / ");
+                    names.append(Component.translatable("gui.adrenaline.config." + parent.key));
                 }
+                return Component.translatable("gui.adrenaline.config.requires", names);
             }
             if (this.key.equals("surface_noise_optimizations") && draft.nativePerlinBatching && draft.approximateNativePerlin && AdrenalineNatives.isAvailable(Feature.PERLIN)) {
                 return Component.translatable("gui.adrenaline.config.requires_exact_noise");

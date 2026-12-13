@@ -2,7 +2,12 @@ package net.fly.adrenaline.config;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -18,6 +23,7 @@ import net.fly.adrenaline.config.ConfigSettings.Data;
 import net.fly.adrenaline.config.ConfigSettings.FastTerrainLoadingMode;
 import net.fly.adrenaline.config.ConfigSettings.StagePriority;
 import net.fly.adrenaline.config.ConfigSettings.StartBeforehandMode;
+import net.fly.adrenaline.natives.AdrenalineNatives;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 
 public final class SettingsCatalog {
@@ -27,18 +33,18 @@ public final class SettingsCatalog {
 
     public static List<Setting> create(boolean debug, Predicate<Optimization> supported) {
         List<Setting> settings = new ArrayList<>();
-        settings.add(integer("generationWorkerThreads", "generation_threads", Group.SCHEDULING, true, Impact.HIGH, 0, Runtime.getRuntime().availableProcessors(), d -> d.generationWorkerThreads, (d, v) -> d.generationWorkerThreads = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(sliderChoice("adaptiveWorkerMode", "adaptive_generation_workers", Group.SCHEDULING, true, Impact.VARIABLE, List.of(AdaptiveWorkerMode.values()), Data::adaptiveWorkerMode, Data::setAdaptiveWorkerMode).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
+        settings.add(integer("generationWorkerThreads", "generation_threads", Group.SCHEDULING, true, Impact.HIGH, 0, Runtime.getRuntime().availableProcessors(), d -> d.generationWorkerThreads, (d, v) -> d.generationWorkerThreads = v).requires("parallel_worldgen"));
+        settings.add(sliderChoice("adaptiveWorkerMode", "adaptive_generation_workers", Group.SCHEDULING, true, Impact.VARIABLE, List.of(AdaptiveWorkerMode.values()), Data::adaptiveWorkerMode, Data::setAdaptiveWorkerMode).requires("parallel_worldgen"));
         settings.add(toggle("parallelWorldgen", "parallel_worldgen", Group.SCHEDULING, true, Impact.EXTREME, d -> d.parallelWorldgen, (d, v) -> d.parallelWorldgen = v).controlled(Optimization.GENERATION_DISPATCH));
-        settings.add(choice("stagePriority", "stage_priority", Group.SCHEDULING, false, Impact.VARIABLE, List.of(StagePriority.HIGHEST, StagePriority.FIFO, StagePriority.NEAREST), Data::stagePriority, Data::setStagePriority).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(integer("featureSafetyRadius", "feature_safety_radius", Group.SCHEDULING, false, Impact.VARIABLE, 1, 8, d -> d.featureSafetyRadius == 0 ? switch (d.featureCompatibility) { case "increased" -> 3; case "max" -> 7; default -> 1; } : d.featureSafetyRadius, (d, v) -> d.featureSafetyRadius = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
+        settings.add(choice("stagePriority", "stage_priority", Group.SCHEDULING, false, Impact.VARIABLE, List.of(StagePriority.HIGHEST, StagePriority.FIFO, StagePriority.NEAREST), Data::stagePriority, Data::setStagePriority).requires("parallel_worldgen"));
+        settings.add(integer("featureSafetyRadius", "feature_safety_radius", Group.SCHEDULING, false, Impact.VARIABLE, 1, 8, d -> d.featureSafetyRadius == 0 ? switch (d.featureCompatibility) { case "increased" -> 3; case "max" -> 7; default -> 1; } : d.featureSafetyRadius, (d, v) -> d.featureSafetyRadius = v).requires("parallel_worldgen"));
         settings.add(toggle("terrainFillOptimizations", "terrain_fill_optimizations", Group.TERRAIN, false, Impact.HIGH, d -> d.terrainFillOptimizations, (d, v) -> d.terrainFillOptimizations = v).controlled(Optimization.TERRAIN_FILL));
         settings.add(toggle("sectionTerrainOptimizations", "section_terrain_optimizations", Group.TERRAIN, false, Impact.HIGH, d -> d.sectionTerrainOptimizations, (d, v) -> d.sectionTerrainOptimizations = v).nativeBackend(Feature.AQUIFER).controlled(Optimization.SECTION_TERRAIN)
-            .requires(d -> d.terrainFillOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.TERRAIN_FILL), "terrain_fill_optimizations")
-            .requires(d -> d.noiseSliceOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.NOISE_SLICES), "noise_slice_optimizations")
-            .requires(d -> d.cellCacheOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.CELL_CACHE), "cell_cache_optimizations")
-            .requires(d -> d.aquiferOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.AQUIFER), "aquifer_optimizations")
-            .requires(d -> d.nativeAquiferBatching, "native_aquifer_batching"));
+            .requires("terrain_fill_optimizations")
+            .requires("noise_slice_optimizations")
+            .requires("cell_cache_optimizations")
+            .requires("aquifer_optimizations")
+            .requires("native_aquifer_batching"));
         settings.add(toggle("noiseChunkOptimizations", "noise_chunk_optimizations", Group.INTERPOLATION, false, Impact.HIGH, d -> d.noiseChunkOptimizations, (d, v) -> d.noiseChunkOptimizations = v).controlled(Optimization.INTERPOLATION));
         settings.add(toggle("densityMappingOptimizations", "density_mapping_optimizations", Group.DENSITY, false, Impact.MEDIUM, d -> d.densityMappingOptimizations, (d, v) -> d.densityMappingOptimizations = v).controlled(Optimization.DENSITY_MAPPING));
         settings.add(toggle("materialRuleOptimizations", "material_rule_optimizations", Group.ORE, false, Impact.LOW, d -> d.materialRuleOptimizations, (d, v) -> d.materialRuleOptimizations = v).controlled(Optimization.MATERIAL_RULE));
@@ -60,10 +66,10 @@ public final class SettingsCatalog {
         settings.add(toggle("nativeSurfaceRules", "native_surface_rules", Group.SURFACE_RULES, false, Impact.HIGH, d -> d.nativeSurfaceRules, (d, v) -> d.nativeSurfaceRules = v).nativeBackend(Feature.SURFACE).controlled(Optimization.NATIVE_SURFACE_RULES));
         settings.add(toggle("nativePerlinBatching", "native_perlin_batching", Group.NOISE, false, Impact.HIGH, d -> d.nativePerlinBatching, (d, v) -> d.nativePerlinBatching = v).nativeBackend(Feature.PERLIN).controlled(Optimization.NATIVE_PERLIN));
         settings.add(toggle("nativeDensityEvaluation", "native_density_evaluation", Group.DENSITY, false, Impact.HIGH, d -> d.nativeDensityEvaluation, (d, v) -> d.nativeDensityEvaluation = v).nativeBackend(Feature.DENSITY).controlled(Optimization.NATIVE_DENSITY));
-        settings.add(toggle("nativeAquiferBatching", "native_aquifer_batching", Group.AQUIFERS, false, Impact.MEDIUM, d -> d.nativeAquiferBatching, (d, v) -> d.nativeAquiferBatching = v).nativeBackend(Feature.AQUIFER).requires(d -> d.aquiferOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.AQUIFER), "aquifer_optimizations").controlled(Optimization.AQUIFER, Optimization.NATIVE_AQUIFER));
-        settings.add(toggle("approximateNativePerlin", "approximate_native_perlin", Group.NOISE, false, Impact.HIGH, d -> d.approximateNativePerlin, (d, v) -> d.approximateNativePerlin = v).nativeBackend(Feature.PERLIN).requires(d -> d.nativePerlinBatching, "native_perlin_batching"));
+        settings.add(toggle("nativeAquiferBatching", "native_aquifer_batching", Group.AQUIFERS, false, Impact.MEDIUM, d -> d.nativeAquiferBatching, (d, v) -> d.nativeAquiferBatching = v).nativeBackend(Feature.AQUIFER).requires("aquifer_optimizations").controlled(Optimization.AQUIFER, Optimization.NATIVE_AQUIFER));
+        settings.add(toggle("approximateNativePerlin", "approximate_native_perlin", Group.NOISE, false, Impact.HIGH, d -> d.approximateNativePerlin, (d, v) -> d.approximateNativePerlin = v).nativeBackend(Feature.PERLIN).requires("native_perlin_batching"));
         settings.add(toggle("parallelChunkSerialization", "parallel_chunk_serialization", Group.SAVING, false, Impact.MEDIUM, d -> d.parallelChunkSerialization, (d, v) -> d.parallelChunkSerialization = v).controlled(Optimization.CHUNK_SERIALIZATION));
-        settings.add(integer("serializationWorkerThreads", "serialization_threads", Group.SAVING, false, Impact.MEDIUM, 0, Runtime.getRuntime().availableProcessors(), d -> d.serializationWorkerThreads, (d, v) -> d.serializationWorkerThreads = v).requires(d -> d.parallelChunkSerialization, "parallel_chunk_serialization"));
+        settings.add(integer("serializationWorkerThreads", "serialization_threads", Group.SAVING, false, Impact.MEDIUM, 0, Runtime.getRuntime().availableProcessors(), d -> d.serializationWorkerThreads, (d, v) -> d.serializationWorkerThreads = v).requires("parallel_chunk_serialization"));
         settings.add(toggle("regionScanOptimizations", "region_scan_optimizations", Group.SAVING, false, Impact.MEDIUM, d -> d.regionScanOptimizations, (d, v) -> d.regionScanOptimizations = v).controlled(Optimization.REGION_SCANS));
         settings.add(toggle("biomeCodecCache", "biome_codec_cache", Group.SAVING, false, Impact.LOW, d -> d.biomeCodecCache, (d, v) -> d.biomeCodecCache = v).controlled(Optimization.BIOME_CODEC));
         settings.add(toggle("palettePackingOptimizations", "palette_packing_optimizations", Group.STORAGE, false, Impact.MEDIUM, d -> d.palettePackingOptimizations, (d, v) -> d.palettePackingOptimizations = v).controlled(Optimization.PALETTE_PACKING));
@@ -77,17 +83,17 @@ public final class SettingsCatalog {
         settings.add(toggle("showCancelButton", "show_cancel_button", Group.STARTUP, true, Impact.NONE, d -> d.showCancelButton, (d, v) -> d.showCancelButton = v));
         settings.add(toggle("showChunkPreview", "show_chunk_preview", Group.STARTUP, true, Impact.LOW, d -> d.showChunkPreview, (d, v) -> d.showChunkPreview = v));
         settings.add(choice("startBeforehand", "start_beforehand", Group.STARTUP, false, Impact.NONE, List.of(StartBeforehandMode.OFF, StartBeforehandMode.BORING, StartBeforehandMode.ON), d -> d.startBeforehand, (d, v) -> d.startBeforehand = v).controlled(Optimization.SPAWN_WAIT));
-        settings.add(toggle("parallelizeStructureStarts", "parallelize_structure_starts", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeStructureStarts, (d, v) -> d.parallelizeStructureStarts = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeStructureReferences", "parallelize_structure_references", Group.STAGES, false, Impact.LOW, d -> d.parallelizeStructureReferences, (d, v) -> d.parallelizeStructureReferences = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeBiomes", "parallelize_biomes", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeBiomes, (d, v) -> d.parallelizeBiomes = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeNoise", "parallelize_noise", Group.STAGES, false, Impact.HIGH, d -> d.parallelizeNoise, (d, v) -> d.parallelizeNoise = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeSurface", "parallelize_surface", Group.STAGES, false, Impact.HIGH, d -> d.parallelizeSurface, (d, v) -> d.parallelizeSurface = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeCarvers", "parallelize_carvers", Group.STAGES, false, Impact.LOW, d -> d.parallelizeCarvers, (d, v) -> d.parallelizeCarvers = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeFeatures", "parallelize_features", Group.STAGES, false, Impact.HIGH, d -> d.parallelizeFeatures, (d, v) -> d.parallelizeFeatures = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeInitializeLight", "parallelize_initialize_light", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeInitializeLight, (d, v) -> d.parallelizeInitializeLight = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeLight", "parallelize_light", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeLight, (d, v) -> d.parallelizeLight = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeSpawn", "parallelize_spawn", Group.STAGES, false, Impact.LOW, d -> d.parallelizeSpawn, (d, v) -> d.parallelizeSpawn = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
-        settings.add(toggle("parallelizeFull", "parallelize_full", Group.STAGES, false, Impact.LOW, d -> d.parallelizeFull, (d, v) -> d.parallelizeFull = v).requires(d -> d.parallelWorldgen && !OptimizationTakeoverRegistry.isControlled(Optimization.GENERATION_DISPATCH), "parallel_worldgen"));
+        settings.add(toggle("parallelizeStructureStarts", "parallelize_structure_starts", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeStructureStarts, (d, v) -> d.parallelizeStructureStarts = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeStructureReferences", "parallelize_structure_references", Group.STAGES, false, Impact.LOW, d -> d.parallelizeStructureReferences, (d, v) -> d.parallelizeStructureReferences = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeBiomes", "parallelize_biomes", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeBiomes, (d, v) -> d.parallelizeBiomes = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeNoise", "parallelize_noise", Group.STAGES, false, Impact.HIGH, d -> d.parallelizeNoise, (d, v) -> d.parallelizeNoise = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeSurface", "parallelize_surface", Group.STAGES, false, Impact.HIGH, d -> d.parallelizeSurface, (d, v) -> d.parallelizeSurface = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeCarvers", "parallelize_carvers", Group.STAGES, false, Impact.LOW, d -> d.parallelizeCarvers, (d, v) -> d.parallelizeCarvers = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeFeatures", "parallelize_features", Group.STAGES, false, Impact.HIGH, d -> d.parallelizeFeatures, (d, v) -> d.parallelizeFeatures = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeInitializeLight", "parallelize_initialize_light", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeInitializeLight, (d, v) -> d.parallelizeInitializeLight = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeLight", "parallelize_light", Group.STAGES, false, Impact.MEDIUM, d -> d.parallelizeLight, (d, v) -> d.parallelizeLight = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeSpawn", "parallelize_spawn", Group.STAGES, false, Impact.LOW, d -> d.parallelizeSpawn, (d, v) -> d.parallelizeSpawn = v).requires("parallel_worldgen"));
+        settings.add(toggle("parallelizeFull", "parallelize_full", Group.STAGES, false, Impact.LOW, d -> d.parallelizeFull, (d, v) -> d.parallelizeFull = v).requires("parallel_worldgen"));
         settings.add(toggle("noiseSliceOptimizations", "noise_slice_optimizations", Group.INTERPOLATION, false, Impact.HIGH, d -> d.noiseSliceOptimizations, (d, v) -> d.noiseSliceOptimizations = v).controlled(Optimization.NOISE_SLICES));
         settings.add(toggle("cellCacheOptimizations", "cell_cache_optimizations", Group.INTERPOLATION, false, Impact.HIGH, d -> d.cellCacheOptimizations, (d, v) -> d.cellCacheOptimizations = v).controlled(Optimization.CELL_CACHE));
         settings.add(toggle("cellInterpolationOptimizations", "cell_interpolation_optimizations", Group.INTERPOLATION, false, Impact.MEDIUM, d -> d.cellInterpolationOptimizations, (d, v) -> d.cellInterpolationOptimizations = v).controlled(Optimization.CELL_INTERPOLATION));
@@ -95,11 +101,11 @@ public final class SettingsCatalog {
         settings.add(toggle("densityWrapperOptimizations", "density_wrapper_optimizations", Group.DENSITY, false, Impact.MEDIUM, d -> d.densityWrapperOptimizations, (d, v) -> d.densityWrapperOptimizations = v).controlled(Optimization.DENSITY_WRAPPERS));
         settings.add(toggle("densitySplineOptimizations", "density_spline_optimizations", Group.DENSITY, false, Impact.MEDIUM, d -> d.densitySplineOptimizations, (d, v) -> d.densitySplineOptimizations = v).controlled(Optimization.DENSITY_SPLINES));
         settings.add(toggle("surfaceContextOptimizations", "surface_context_optimizations", Group.SURFACE_RULES, false, Impact.MEDIUM, d -> d.surfaceContextOptimizations, (d, v) -> d.surfaceContextOptimizations = v).controlled(Optimization.SURFACE_CONTEXT));
-        settings.add(toggle("surfaceSpanOptimizations", "surface_span_optimizations", Group.SURFACE_RULES, false, Impact.HIGH, d -> d.surfaceSpanOptimizations, (d, v) -> d.surfaceSpanOptimizations = v).controlled(Optimization.SURFACE_SPANS).requires(d -> d.surfaceColumnOptimizations, "surface_column_optimizations").requires(d -> d.surfaceOptimizations || d.nativeSurfaceRules, "surface_optimizations"));
+        settings.add(toggle("surfaceSpanOptimizations", "surface_span_optimizations", Group.SURFACE_RULES, false, Impact.HIGH, d -> d.surfaceSpanOptimizations, (d, v) -> d.surfaceSpanOptimizations = v).controlled(Optimization.SURFACE_SPANS).requires("surface_column_optimizations").requiresAny("surface_optimizations", "native_surface_rules"));
         settings.add(toggle("surfaceBiomeOptimizations", "surface_biome_optimizations", Group.SURFACE_SAMPLING, false, Impact.MEDIUM, d -> d.surfaceBiomeOptimizations, (d, v) -> d.surfaceBiomeOptimizations = v).controlled(Optimization.SURFACE_BIOMES));
         settings.add(toggle("surfaceBandNoiseOptimizations", "surface_band_noise_optimizations", Group.SURFACE_SAMPLING, false, Impact.MEDIUM, d -> d.surfaceBandNoiseOptimizations, (d, v) -> d.surfaceBandNoiseOptimizations = v).controlled(Optimization.SURFACE_BAND_NOISE));
-        settings.add(toggle("aquiferStatusCacheOptimizations", "aquifer_status_cache_optimizations", Group.AQUIFERS, false, Impact.MEDIUM, d -> d.aquiferStatusCacheOptimizations, (d, v) -> d.aquiferStatusCacheOptimizations = v).controlled(Optimization.AQUIFER, Optimization.AQUIFER_STATUS_CACHE).nativeBackend(Feature.AQUIFER).requires(d -> d.nativeAquiferBatching && d.aquiferOptimizations, "native_aquifer_batching"));
-        settings.add(toggle("nativeBlendedNoise", "native_blended_noise", Group.NOISE, false, Impact.HIGH, d -> d.nativeBlendedNoise, (d, v) -> d.nativeBlendedNoise = v).controlled(Optimization.NATIVE_BLENDED_NOISE).nativeBackend(Feature.BLENDED_NOISE).requires(d -> d.noiseSliceOptimizations && !OptimizationTakeoverRegistry.isControlled(Optimization.NOISE_SLICES), "noise_slice_optimizations"));
+        settings.add(toggle("aquiferStatusCacheOptimizations", "aquifer_status_cache_optimizations", Group.AQUIFERS, false, Impact.MEDIUM, d -> d.aquiferStatusCacheOptimizations, (d, v) -> d.aquiferStatusCacheOptimizations = v).controlled(Optimization.AQUIFER, Optimization.AQUIFER_STATUS_CACHE).nativeBackend(Feature.AQUIFER).requires("native_aquifer_batching"));
+        settings.add(toggle("nativeBlendedNoise", "native_blended_noise", Group.NOISE, false, Impact.HIGH, d -> d.nativeBlendedNoise, (d, v) -> d.nativeBlendedNoise = v).controlled(Optimization.NATIVE_BLENDED_NOISE).nativeBackend(Feature.BLENDED_NOISE).requires("noise_slice_optimizations"));
         settings.add(toggle("nativeSurfaceNoise", "native_surface_noise", Group.SURFACE_SAMPLING, false, Impact.MEDIUM, d -> d.nativeSurfaceNoise, (d, v) -> d.nativeSurfaceNoise = v).nativeBackend(Feature.PERLIN).controlled(Optimization.NATIVE_SURFACE_NOISE));
         settings.add(toggle("nativeGeodeFiltering", "native_geode_filtering", Group.FEATURES, false, Impact.HIGH, d -> d.nativeGeodeFiltering, (d, v) -> d.nativeGeodeFiltering = v).controlled(Optimization.GEODE_FILTER, Optimization.NATIVE_PERLIN).nativeBackend(Feature.GEODE));
         settings.add(toggle("featurePlacementOptimizations", "feature_placement_optimizations", Group.FEATURES, false, Impact.MEDIUM, d -> d.featurePlacementOptimizations, (d, v) -> d.featurePlacementOptimizations = v).controlled(Optimization.FEATURE_PLACEMENT));
@@ -111,9 +117,41 @@ public final class SettingsCatalog {
             settings.add(toggle("debugLogging", "debug_logging", Group.DIAGNOSTICS, false, Impact.LOW, d -> d.debugLogging, (d, v) -> d.debugLogging = v));
             settings.add(toggle("forceEasterEgg", "force_easter_egg", Group.DIAGNOSTICS, false, Impact.NONE, d -> d.forceEasterEgg, (d, v) -> d.forceEasterEgg = v));
         }
-        settings.removeIf(setting -> setting.controlled.stream().anyMatch(operation -> !supported.test(operation)));
-        settings.sort(Comparator.comparing(setting -> setting.group));
-        return List.copyOf(settings);
+        Map<String, Setting> indexed = new HashMap<>();
+        for (Setting setting : settings) {
+            if (indexed.putIfAbsent(setting.key, setting) != null) throw new IllegalStateException("Duplicate setting: " + setting.key);
+        }
+        Data defaults = new Data();
+        for (Setting setting : settings) {
+            setting.requirements = setting.dependencyKeys.stream().map(keys -> new Requirement(keys.stream().map(key -> {
+                Setting parent = indexed.get(key);
+                if (parent == null) throw new IllegalStateException("Unknown setting dependency: " + key);
+                if (!(parent.value.apply(defaults) instanceof Boolean)) throw new IllegalStateException("Setting dependency is not a toggle: " + key);
+                return parent;
+            }).toList())).toList();
+        }
+        Set<Setting> visited = new HashSet<>();
+        for (Setting setting : settings) validateDependencies(setting, visited, new HashSet<>());
+        Set<Setting> available = new LinkedHashSet<>(settings);
+        available.removeIf(setting -> setting.controlled.stream().anyMatch(operation -> !supported.test(operation)));
+        boolean changed;
+        do {
+            changed = available.removeIf(setting -> setting.requirements.stream().anyMatch(required -> required.anyOf().stream().noneMatch(available::contains)));
+        } while (changed);
+        for (Setting setting : available) {
+            setting.requirements = setting.requirements.stream().map(required -> new Requirement(required.anyOf().stream().filter(available::contains).toList())).toList();
+        }
+        return available.stream().sorted(Comparator.comparing(setting -> setting.group)).toList();
+    }
+
+    private static void validateDependencies(Setting setting, Set<Setting> visited, Set<Setting> path) {
+        if (visited.contains(setting)) return;
+        if (!path.add(setting)) throw new IllegalStateException("Cyclic setting dependency: " + setting.key);
+        for (Requirement required : setting.requirements) {
+            for (Setting parent : required.anyOf()) validateDependencies(parent, visited, path);
+        }
+        path.remove(setting);
+        visited.add(setting);
     }
 
     private static Setting toggle(String id, String key, Group group, boolean main, Impact impact, Function<Data, Boolean> getter, BiConsumer<Data, Boolean> setter) {
@@ -166,7 +204,10 @@ public final class SettingsCatalog {
         }
     }
 
-    public record Requirement(Function<Data, Boolean> test, String key) {
+    public record Requirement(List<Setting> anyOf) {
+        public Requirement {
+            anyOf = List.copyOf(anyOf);
+        }
     }
 
     public static class Setting {
@@ -188,6 +229,7 @@ public final class SettingsCatalog {
         protected List<Optimization> controlled = List.of();
         protected List<Feature> nativeFeatures = List.of();
         protected List<Requirement> requirements = List.of();
+        private final List<List<String>> dependencyKeys = new ArrayList<>();
 
         private Setting(String id, String key, Group group, boolean main, Impact impact, Function<Data, ?> value,
                         Consumer<Data> cycle, BiConsumer<Data, Data> copy, BiPredicate<Data, Data> equal,
@@ -227,11 +269,27 @@ public final class SettingsCatalog {
             return this;
         }
 
-        private Setting requires(Function<Data, Boolean> requirement, String key) {
-            List<Requirement> requirements = new ArrayList<>(this.requirements);
-            requirements.add(new Requirement(requirement, key));
-            this.requirements = List.copyOf(requirements);
+        private Setting requires(String key) {
+            return requiresAny(key);
+        }
+
+        private Setting requiresAny(String... keys) {
+            this.dependencyKeys.add(List.of(keys));
             return this;
+        }
+
+        public boolean enabled(Data draft) {
+            return Boolean.TRUE.equals(this.value.apply(draft)) && !this.workInProgress
+                && this.controlled.stream().noneMatch(OptimizationTakeoverRegistry::isControlled)
+                && this.nativeFeatures.stream().allMatch(AdrenalineNatives::isAvailable)
+                && this.unmetRequirement(draft) == null;
+        }
+
+        protected Requirement unmetRequirement(Data draft) {
+            for (Requirement required : this.requirements) {
+                if (required.anyOf().stream().noneMatch(parent -> parent.enabled(draft))) return required;
+            }
+            return null;
         }
     }
 }
