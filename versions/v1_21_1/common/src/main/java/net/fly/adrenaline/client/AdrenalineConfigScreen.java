@@ -230,9 +230,8 @@ public class AdrenalineConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(graphics, mouseX, mouseY, delta);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
         super.render(graphics, mouseX, mouseY, delta);
+        graphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
         if (this.options.children().isEmpty()) {
             graphics.drawCenteredString(this.font, Component.translatable("gui.adrenaline.config.no_results"), this.options.getRowLeft() + this.options.getRowWidth() / 2, this.listTop + 16, 0xA0A0A0);
         }
