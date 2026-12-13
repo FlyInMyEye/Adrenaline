@@ -2,7 +2,7 @@ package net.fly.adrenaline.mixin;
 
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.worldgen.PaletteResizeCopy;
 import net.minecraft.util.BitStorage;
 import net.minecraft.world.level.chunk.Palette;
@@ -22,7 +22,7 @@ public class MixinPalettedContainerData<T> {
     @Inject(method = "copyFrom", at = @At("HEAD"), cancellable = true, require = 0)
     @ControlsOptimization(Optimization.PALETTE_RESIZE)
     private void adrenaline$copyPalette(Palette<T> sourcePalette, BitStorage source, CallbackInfo ci) {
-        if (AdrenalineConfig.paletteResizeOptimizationsEnabled() && PaletteResizeCopy.copy(sourcePalette, source, this.palette, this.storage)) {
+        if (ConfigRuntime.paletteResizeOptimizationsEnabled() && PaletteResizeCopy.copy(sourcePalette, source, this.palette, this.storage)) {
             ci.cancel();
         }
     }

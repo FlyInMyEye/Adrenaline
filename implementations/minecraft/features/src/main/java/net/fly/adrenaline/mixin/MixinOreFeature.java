@@ -9,7 +9,7 @@ import java.util.Iterator;
 import java.util.List;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.worldgen.OreTargets;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -30,7 +30,7 @@ public class MixinOreFeature {
                                            double fromX, double toX, double fromZ, double toZ, double fromY, double toY,
                                            int minX, int minY, int minZ, int width, int height, CallbackInfoReturnable<Boolean> cir,
                                            @Share("oreTargets") LocalRef<OreTargets> targets) {
-        if (AdrenalineConfig.oreTargetOptimizationsEnabled()) targets.set(OreTargets.create(config));
+        if (ConfigRuntime.oreTargetOptimizationsEnabled()) targets.set(OreTargets.create(config));
     }
 
     @WrapOperation(method = "doPlace", at = @At(value = "INVOKE", target = "Ljava/util/List;iterator()Ljava/util/Iterator;"), require = 0)

@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import java.util.List;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.worldgen.PlacementPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -28,7 +28,7 @@ public class MixinPlacedFeature {
     @WrapMethod(method = "placeWithContext")
     @ControlsOptimization(Optimization.FEATURE_PLACEMENT)
     private boolean adrenaline$placeWithPlan(PlacementContext context, RandomSource random, BlockPos origin, Operation<Boolean> original) {
-        if (!AdrenalineConfig.featurePlacementOptimizationsEnabled() || !PlacementPlan.available()) {
+        if (!ConfigRuntime.featurePlacementOptimizationsEnabled() || !PlacementPlan.available()) {
             return original.call(context, random, origin);
         }
         PlacementPlan plan = this.adrenaline$placementPlan;

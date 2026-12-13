@@ -9,7 +9,7 @@ import java.util.Iterator;
 import java.util.Set;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.worldgen.SetIteratorCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
@@ -28,7 +28,7 @@ public class MixinTreeFeature {
     private static void adrenaline$prepareLeafIterator(LevelAccessor level, BoundingBox bounds, Set<BlockPos> trunks,
                                                        Set<BlockPos> roots, Set<BlockPos> decorations, CallbackInfoReturnable<DiscreteVoxelShape> cir,
                                                        @Share("leafIterator") LocalRef<SetIteratorCache<BlockPos>> shared) {
-        if (AdrenalineConfig.leafDistanceOptimizationsEnabled()) shared.set(new SetIteratorCache<>());
+        if (ConfigRuntime.leafDistanceOptimizationsEnabled()) shared.set(new SetIteratorCache<>());
     }
 
     @WrapOperation(method = "updateLeaves", at = @At(value = "INVOKE", target = "Ljava/util/Set;iterator()Ljava/util/Iterator;"), require = 0)

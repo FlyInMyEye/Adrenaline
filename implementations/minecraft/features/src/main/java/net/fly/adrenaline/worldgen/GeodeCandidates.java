@@ -4,7 +4,7 @@ import com.mojang.datafixers.util.Pair;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.natives.NativeGeodeSampler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.feature.configurations.GeodeConfiguration;
@@ -29,7 +29,7 @@ public final class GeodeCandidates implements Iterable<BlockPos> {
     }
 
     public static GeodeCandidates create(BlockPos min, BlockPos max, List<Pair<BlockPos, Integer>> distribution, NormalNoise noise, GeodeConfiguration config) {
-        if (!AdrenalineConfig.nativeGeodeFilteringEnabled()) {
+        if (!ConfigRuntime.nativeGeodeFilteringEnabled()) {
             return null;
         }
         long side = (long) max.getX() - min.getX() + 1;
