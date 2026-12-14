@@ -22,6 +22,7 @@ import net.fly.adrenaline.util.WorldgenBenchmarkHooks;
 import net.fly.adrenaline.util.WorldgenBenchmarkState;
 import net.fly.adrenaline.util.WorldgenDifferenceState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -231,6 +232,7 @@ public final class WorldgenBenchmark {
             new GameRules(),
             WorldDataConfiguration.DEFAULT
         );
+        Screen previousScreen = minecraft.screen;
         minecraft.createWorldOpenFlows().createFreshLevel(
             levelId,
             settings,
@@ -238,7 +240,9 @@ public final class WorldgenBenchmark {
             WorldPresets::createNormalWorldDimensions,
             minecraft.screen
         );
-        if (running && server == null) {
+        if (server != null) {
+            minecraft.setScreen(previousScreen);
+        } else if (running) {
             finishPass(null, new IllegalStateException("Temporary server did not start"));
         }
     }
