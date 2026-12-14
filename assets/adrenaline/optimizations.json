@@ -18,7 +18,13 @@
     "hooks": {
       "targets": "legacy",
       "directory": "implementations/minecraft/hooks/src/main/java",
-      "mixins": []
+      "mixins": [
+        "MixinAdditionalOptimizationTakeoverDetector",
+        "MixinBiomeOptimizationTakeoverDetector",
+        "MixinOptimizationTakeoverDetector",
+        "MixinServerOptimizationTakeoverDetector",
+        "MixinSurfaceNoiseOptimizationTakeoverDetector"
+      ]
     },
     "features": {
       "targets": "legacy",
@@ -124,7 +130,18 @@
     "terrain": {
       "targets": "legacy",
       "directory": "implementations/minecraft/terrain/src/main/java",
-      "mixins": ["MixinHeightmapAccessor", "MixinLegacyRandomSourceAccessor", "MixinLevelChunkSectionAccessor", "MixinMaterialRuleList", "MixinNoiseBasedChunkGeneratorRandom", "MixinNoiseChunkOreVeinifier", "MixinOreVeinifierInvoker", "levelgen.AdrenalineMixinCacheAllInCellAccessor"]
+      "mixins": [
+        "MixinHeightmapAccessor",
+        "MixinLegacyRandomSourceAccessor",
+        "MixinLevelChunkSectionAccessor",
+        "MixinMaterialRuleList",
+        "MixinNoiseBasedChunkGeneratorRandom",
+        "MixinNoiseChunkOreVeinifier",
+        "MixinOreVeinifierInvoker",
+        "MixinStructureTemplatePalette",
+        "MixinWorldGenRegion",
+        "levelgen.AdrenalineMixinCacheAllInCellAccessor"
+      ]
     },
     "aquifer": {
       "targets": "legacy",
@@ -138,11 +155,27 @@
       "targets": "legacy",
       "directory": "implementations/minecraft/storage/src/main/java",
       "mixins": [
+        "MixinEntityStorage",
         "MixinIOWorker",
         "MixinIOWorkerPendingStoreAccessor",
         "MixinPalettedContainerPacking",
         "MixinRegionFileStorageInvoker"
       ]
+    },
+    "scheduling": {
+      "targets": "legacy",
+      "directory": "implementations/minecraft/scheduling/src/main/java",
+      "mixins": [
+        "MixinChunkMapMaintenanceInvoker",
+        "MixinChunkTaskPriorityQueueSorter",
+        "MixinIntegratedServerPausedChunkMaintenance",
+        "MixinMessageAccessor"
+      ]
+    },
+    "platform": {
+      "targets": "legacy",
+      "directory": "implementations/minecraft/platform/src/main/java",
+      "mixins": []
     }
   },
   "optimizations": {
@@ -204,7 +237,7 @@
       {"targets": "mc121", "mixins": ["MixinLevelLoadStatusManager", "MixinReceivingLevelScreen"]}
     ],
     "BACKGROUND_SAVE": [{"targets": "legacy", "mixins": ["MixinBackgroundWorldSave", "MixinClientOptimizationTakeoverDetector"]}],
-    "GENERATION_DISPATCH": [{"targets": "legacy", "mixins": ["MixinChunkMap", "MixinChunkTaskPriorityQueueSorter"]}],
+    "GENERATION_DISPATCH": [{"targets": "legacy", "mixins": ["MixinChunkMap", "MixinChunkTaskPriorityQueueSorter"], "sources": ["scheduling"]}],
     "INLINE_GENERATION_TASKS": [{"targets": "legacy", "mixins": ["MixinNoiseBasedChunkGenerator"]}],
     "REGION_SCANS": [{"targets": "legacy", "mixins": ["MixinIOWorker"], "sources": ["storage"]}],
     "BIOME_CODEC": [{"targets": "legacy", "mixins": ["MixinChunkSerializer"], "sources": ["storage"]}],

@@ -4,7 +4,7 @@ import java.util.function.Function;
 import java.util.function.IntSupplier;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
-import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.config.ConfigRuntime;
 import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
 import net.minecraft.util.Unit;
 import net.minecraft.util.thread.ProcessorHandle;
@@ -25,7 +25,7 @@ public abstract class MixinChunkTaskPriorityQueueSorter {
     @Inject(method = "getProcessor", at = @At("HEAD"), cancellable = true)
     @ControlsOptimization(Optimization.GENERATION_DISPATCH)
     private <T> void adrenaline$createProcessorImmediately(ProcessorHandle<T> processor, boolean addBlocker, CallbackInfoReturnable<ProcessorHandle<ChunkTaskPriorityQueueSorter.Message<T>>> cir) {
-        if (!AdrenalineConfig.parallelWorldgenEnabled()) {
+        if (!ConfigRuntime.parallelWorldgenEnabled()) {
             return;
         }
         cir.setReturnValue(ProcessorHandle.of("chunk priority sorter around " + processor.name(), message -> {
