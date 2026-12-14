@@ -12,7 +12,8 @@ java.toolchain.languageVersion.set(rootProject.java.toolchain.languageVersion)
 
 def catalog = new JsonSlurper().parse(file('../../assets/adrenaline/optimizations.json'))
 def target = "${rootProject.minecraftVersion}/${rootProject.loaderId}".toString()
-def selectedSources = catalog.sources.findAll { id, source -> catalog.targets[source.targets].contains(target) }
+def allLoaders = "${rootProject.minecraftVersion}/all".toString()
+def selectedSources = catalog.sources.findAll { id, source -> source.targets.contains(target) || source.targets.contains(allLoaders) }
 sourceSets.main.java.setSrcDirs(selectedSources.values().collect { source -> file("../../${source.directory}") })
 
 tasks.withType(JavaCompile).configureEach {

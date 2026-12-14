@@ -25,6 +25,8 @@ public final class CompiledOptimizations {
         this.target = Objects.requireNonNull(target);
         Set<String> knownMixins = new HashSet<>();
         Set<String> activeMixins = new HashSet<>();
+        Set<String> controlledMixins = new HashSet<>();
+        Set<String> availableSourceMixins = new HashSet<>();
         Set<String> selectedSources = new HashSet<>();
         Set<String> sourceMixins = new HashSet<>();
         for (var entry : sources.entrySet()) {
@@ -32,15 +34,16 @@ public final class CompiledOptimizations {
             addMixins(sourceMixins, entry.getValue().mixins());
             if (entry.getValue().targets().test(target)) {
                 selectedSources.add(entry.getKey());
-                addMixins(activeMixins, entry.getValue().mixins());
+                addMixins(availableSourceMixins, entry.getValue().mixins());
             }
         }
-        sourceMixins.removeAll(activeMixins);
+        sourceMixins.removeAll(availableSourceMixins);
         this.sourceSets = Set.copyOf(selectedSources);
         for (OptimizationRegistry.Definition definition : definitions) {
             Implementation selected = null;
             for (Implementation implementation : definition.implementations()) {
                 addMixins(knownMixins, implementation.mixins());
+                addMixins(controlledMixins, implementation.mixins());
                 if (!implementation.targets().test(target) || !selectedSources.containsAll(implementation.requiredSources())
                     || implementation.mixins().stream().map(CompiledOptimizations::mixinName).anyMatch(sourceMixins::contains)) continue;
                 if (selected != null) {
@@ -54,6 +57,8 @@ public final class CompiledOptimizations {
             if (selected != null) addMixins(activeMixins, selected.mixins());
         }
         this.knownMixins = Set.copyOf(knownMixins);
+        availableSourceMixins.removeAll(controlledMixins);
+        activeMixins.addAll(availableSourceMixins);
         activeMixins.removeAll(sourceMixins);
         this.activeMixins = Set.copyOf(activeMixins);
     }

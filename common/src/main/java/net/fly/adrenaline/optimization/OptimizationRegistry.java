@@ -64,26 +64,17 @@ public final class OptimizationRegistry {
         try (InputStream input = OptimizationRegistry.class.getResourceAsStream("/adrenaline/optimizations.json")) {
             if (input == null) throw new IllegalStateException("Adrenaline optimization catalog is missing");
             JsonObject catalog = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
-            Map<String, TargetSelector> targets = new LinkedHashMap<>();
-            for (var entry : catalog.getAsJsonObject("targets").entrySet()) {
-                BuildTarget[] allowed = entry.getValue().getAsJsonArray().asList().stream().map(JsonElement::getAsString).map(value -> {
-                    String[] parts = value.split("/", -1);
-                    if (parts.length != 2) throw new IllegalArgumentException("Invalid build target: " + value);
-                    return BuildTarget.of(parts[0], parts[1]);
-                }).toArray(BuildTarget[]::new);
-                targets.put(entry.getKey(), TargetSelector.targets(allowed));
-            }
             Map<String, SourceSet> sources = new LinkedHashMap<>();
             for (var entry : catalog.getAsJsonObject("sources").entrySet()) {
                 JsonObject source = entry.getValue().getAsJsonObject();
-                sources.put(entry.getKey(), new SourceSet(targets(source, targets), source.get("directory").getAsString(), strings(source, "mixins")));
+                sources.put(entry.getKey(), new SourceSet(targets(source), source.get("directory").getAsString(), strings(source, "mixins")));
             }
             List<Definition> definitions = new ArrayList<>();
             for (var entry : catalog.getAsJsonObject("optimizations").entrySet()) {
                 List<Implementation> implementations = new ArrayList<>();
                 for (JsonElement element : entry.getValue().getAsJsonArray()) {
                     JsonObject implementation = element.getAsJsonObject();
-                    implementations.add(new Implementation(targets(implementation, targets), strings(implementation, "mixins"), strings(implementation, "sources")));
+                    implementations.add(new Implementation(targets(implementation), strings(implementation, "mixins"), strings(implementation, "sources")));
                 }
                 definitions.add(new Definition(Optimization.valueOf(entry.getKey()), implementations));
             }
@@ -97,11 +88,8 @@ public final class OptimizationRegistry {
         }
     }
 
-    private static TargetSelector targets(JsonObject value, Map<String, TargetSelector> targets) {
-        String name = value.get("targets").getAsString();
-        TargetSelector selected = targets.get(name);
-        if (selected == null) throw new IllegalArgumentException("Unknown target profile: " + name);
-        return selected;
+    private static TargetSelector targets(JsonObject value) {
+        return TargetSelector.parse(value.getAsJsonArray("targets").asList().stream().map(JsonElement::getAsString).toArray(String[]::new));
     }
 
     private static Set<String> strings(JsonObject value, String key) {

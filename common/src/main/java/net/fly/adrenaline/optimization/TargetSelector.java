@@ -1,53 +1,45 @@
 package net.fly.adrenaline.optimization;
 
-import java.util.Arrays;
-import java.util.Objects;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import net.fly.adrenaline.platform.BuildTarget;
 import net.fly.adrenaline.platform.MinecraftVersion;
 import net.fly.adrenaline.platform.ModLoader;
 
-@FunctionalInterface
-public interface TargetSelector extends Predicate<BuildTarget> {
+public final class TargetSelector implements Predicate<BuildTarget> {
 
-    static TargetSelector targets(BuildTarget... targets) {
-        Set<BuildTarget> allowed = Set.of(targets);
-        return allowed::contains;
+    private final Set<BuildTarget> allowed;
+
+    private TargetSelector(Set<BuildTarget> allowed) {
+        this.allowed = Set.copyOf(allowed);
     }
 
-    static TargetSelector versions(String... versions) {
-        Set<MinecraftVersion> allowed = Arrays.stream(versions).map(MinecraftVersion::parse).collect(Collectors.toUnmodifiableSet());
-        return target -> allowed.contains(target.minecraft());
+    public static TargetSelector targets(BuildTarget... targets) {
+        return new TargetSelector(Set.of(targets));
     }
 
-    static TargetSelector loaders(ModLoader... loaders) {
-        Set<ModLoader> allowed = Set.of(loaders);
-        return target -> allowed.contains(target.loader());
-    }
-
-    static TargetSelector between(String minimum, String maximum) {
-        MinecraftVersion first = MinecraftVersion.parse(minimum);
-        MinecraftVersion last = MinecraftVersion.parse(maximum);
-        if (first.compareTo(last) >= 0) throw new IllegalArgumentException("Empty Minecraft version range");
-        return target -> target.minecraft().compareTo(first) >= 0 && target.minecraft().compareTo(last) < 0;
-    }
-
-    @Override
-    default TargetSelector and(Predicate<? super BuildTarget> other) {
-        Objects.requireNonNull(other);
-        return target -> this.test(target) && other.test(target);
-    }
-
-    @Override
-    default TargetSelector or(Predicate<? super BuildTarget> other) {
-        Objects.requireNonNull(other);
-        return target -> this.test(target) || other.test(target);
+    public static TargetSelector parse(String... specifications) {
+        Set<BuildTarget> allowed = new HashSet<>();
+        for (String specification : specifications) {
+            String[] parts = specification.split("/", -1);
+            if (parts.length != 2) throw new IllegalArgumentException("Invalid build target: " + specification);
+            MinecraftVersion minecraft = MinecraftVersion.parse(parts[0]);
+            if (!parts[0].equals(minecraft.toString())) throw new IllegalArgumentException("Noncanonical Minecraft version: " + parts[0]);
+            ModLoader[] loaders = parts[1].equals("all") ? ModLoader.values() : new ModLoader[] {ModLoader.parse(parts[1])};
+            for (ModLoader loader : loaders) {
+                if (!parts[1].equals("all") && !parts[1].equals(loader.name().toLowerCase(Locale.ROOT))) {
+                    throw new IllegalArgumentException("Noncanonical loader identifier: " + parts[1]);
+                }
+                allowed.add(new BuildTarget(minecraft, loader));
+            }
+        }
+        return new TargetSelector(allowed);
     }
 
     @Override
-    default TargetSelector negate() {
-        return target -> !this.test(target);
+    public boolean test(BuildTarget target) {
+        return this.allowed.contains(target);
     }
 }
