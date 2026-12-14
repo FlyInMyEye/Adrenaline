@@ -6,14 +6,12 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class WorldgenDifferencesScreen extends ScrollingScreenAdapter {
 
-    private static final ResourceLocation PANEL_TEXTURE = ClientVersionAccess.PANEL_TEXTURE;
     private static final int ROW_HEIGHT = 20;
 
     private final Screen parent;
@@ -58,8 +56,7 @@ public final class WorldgenDifferencesScreen extends ScrollingScreenAdapter {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.updateAnimatedScroll();
-        ClientVersionAccess.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTiledPanel(guiGraphics, 0, 0, this.width, this.height);
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
         Component title = Component.translatable("gui.adrenaline.benchmark.differences_stage_title", this.noiseStage ? "NOISE" : "FULL", this.differences().size());
         guiGraphics.drawCenteredString(this.font, title, this.width / 2, 14, 16777215);
         int top = 34;
@@ -93,7 +90,6 @@ public final class WorldgenDifferencesScreen extends ScrollingScreenAdapter {
         }
         guiGraphics.disableScissor();
         this.renderScrollBar(guiGraphics, top, bottom);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -212,15 +208,4 @@ public final class WorldgenDifferencesScreen extends ScrollingScreenAdapter {
         this.scrollOffset = value;
     }
 
-    private void renderTiledPanel(GuiGraphics guiGraphics, int x, int y, int width, int height) {
-        guiGraphics.fill(x, y, x + width, y + height, 0xAA000000);
-        for (int drawY = 0; drawY < height; drawY += 32) {
-            for (int drawX = 0; drawX < width; drawX += 32) {
-                int tileWidth = Math.min(32, width - drawX);
-                int tileHeight = Math.min(32, height - drawY);
-                guiGraphics.blit(PANEL_TEXTURE, x + drawX, y + drawY, 0, 0, tileWidth, tileHeight, 32, 32);
-            }
-        }
-        guiGraphics.fill(x, y, x + width, y + height, 0x88000000);
-    }
 }

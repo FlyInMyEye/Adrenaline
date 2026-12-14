@@ -5,19 +5,23 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.MutableComponent;
 
-public final class WorldgenBenchmarkScreen extends Screen {
-
-    private static final ResourceLocation PANEL_TEXTURE = ClientVersionAccess.PANEL_TEXTURE;
+public final class WorldgenBenchmarkScreen extends ScreenAdapter {
 
     private final Screen parent;
+    private HeaderAndFooterLayout layout;
+    private MultiLineTextWidget body;
     private Button actionButton;
-    private Button differencesButton;
-    private Button enterWorldButton;
+    private boolean showDifferences;
+    private boolean showEnterWorld;
 
     public WorldgenBenchmarkScreen(Screen parent) {
         super(Component.translatable("gui.adrenaline.benchmark.title"));
@@ -26,40 +30,65 @@ public final class WorldgenBenchmarkScreen extends Screen {
 
     @Override
     protected void init() {
-        this.actionButton = this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> {
+        this.layout = new HeaderAndFooterLayout(this);
+        this.layout.addToHeader(new StringWidget(this.title, this.font));
+        this.body = this.layout.addToContents(new MultiLineTextWidget(Component.empty(), this.font)
+            .setCentered(true).setMaxWidth(Math.max(1, this.width - 32)));
+        GridLayout.RowHelper footer = this.layout.addToFooter(new GridLayout().columnSpacing(8)).createRowHelper(3);
+        WorldgenBenchmark.Report report = WorldgenBenchmark.status().report();
+        this.showDifferences = !WorldgenBenchmark.isRunning() && report != null
+            && (!report.noiseDifferences().isEmpty() || !report.fullDifferences().isEmpty());
+        this.showEnterWorld = !WorldgenBenchmark.isRunning() && report != null && !report.fullDifferences().isEmpty();
+        if (this.showDifferences) {
+            footer.addChild(Button.builder(Component.translatable("gui.adrenaline.benchmark.see_differences"), button ->
+                this.minecraft.setScreen(new WorldgenDifferencesScreen(this, report))).width(96).build());
+        }
+        if (this.showEnterWorld) {
+            footer.addChild(Button.builder(Component.translatable("gui.adrenaline.benchmark.enter_world"), button ->
+                WorldgenBenchmark.enterDifferenceWorld()).width(96).build());
+        }
+        this.actionButton = footer.addChild(Button.builder(WorldgenBenchmark.isRunning() ? CommonComponents.GUI_CANCEL : CommonComponents.GUI_DONE, button -> {
             if (WorldgenBenchmark.isRunning()) {
                 WorldgenBenchmark.cancel();
             } else {
                 this.minecraft.setScreen(this.parent);
             }
-        }).bounds(this.width / 2 - 50, this.height - 32, 100, 20).build());
-        this.differencesButton = this.addRenderableWidget(Button.builder(Component.translatable("gui.adrenaline.benchmark.see_differences"), button -> {
-            WorldgenBenchmark.Report report = WorldgenBenchmark.status().report();
-            if (report != null) {
-                this.minecraft.setScreen(new WorldgenDifferencesScreen(this, report));
-            }
-        }).bounds(this.width / 2 - 104, this.height - 32, 96, 20).build());
-        this.enterWorldButton = this.addRenderableWidget(Button.builder(Component.translatable("gui.adrenaline.benchmark.enter_world"), button -> WorldgenBenchmark.enterDifferenceWorld())
-            .bounds(this.width / 2 + 4, this.height - 32, 96, 20).build());
-        this.updateButton();
+        }).width(100).build());
+        this.layout.visitWidgets(this::addRenderableWidget);
+        this.repositionElements();
+    }
+
+    @Override
+    protected void repositionElements() {
+        if (this.body != null) {
+            this.body.setMaxWidth(Math.max(1, this.width - 32));
+            this.layout.arrangeElements();
+        }
     }
 
     @Override
     public void tick() {
-        this.updateButton();
+        WorldgenBenchmark.Report report = WorldgenBenchmark.status().report();
+        boolean differences = !WorldgenBenchmark.isRunning() && report != null
+            && (!report.noiseDifferences().isEmpty() || !report.fullDifferences().isEmpty());
+        boolean enterWorld = !WorldgenBenchmark.isRunning() && report != null && !report.fullDifferences().isEmpty();
+        if (differences != this.showDifferences || enterWorld != this.showEnterWorld) {
+            this.rebuildWidgets();
+        } else {
+            this.actionButton.setMessage(WorldgenBenchmark.isRunning() ? CommonComponents.GUI_CANCEL : CommonComponents.GUI_DONE);
+        }
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        ClientVersionAccess.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTiledPanel(guiGraphics, 0, 0, this.width, this.height);
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 24, 16777215);
-        int y = 54;
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        MutableComponent message = Component.empty();
         for (FormattedLine line : this.lines()) {
-            guiGraphics.drawCenteredString(this.font, line.text(), this.width / 2, y, line.color());
-            y += 13;
+            if (!message.getSiblings().isEmpty()) message.append("\n");
+            message.append(line.text().copy().withStyle(style -> style.withColor(line.color())));
         }
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        this.body.setMessage(message);
+        this.layout.arrangeElements();
+        super.render(graphics, mouseX, mouseY, delta);
     }
 
     @Override
@@ -72,32 +101,6 @@ public final class WorldgenBenchmarkScreen extends Screen {
     @Override
     public boolean shouldCloseOnEsc() {
         return !WorldgenBenchmark.isRunning();
-    }
-
-    private void updateButton() {
-        if (this.actionButton == null) {
-            return;
-        }
-        this.actionButton.setMessage(WorldgenBenchmark.isRunning() ? CommonComponents.GUI_CANCEL : CommonComponents.GUI_DONE);
-        WorldgenBenchmark.Report report = WorldgenBenchmark.status().report();
-        boolean showDifferences = !WorldgenBenchmark.isRunning() && report != null
-            && (!report.noiseDifferences().isEmpty() || !report.fullDifferences().isEmpty());
-        boolean showEnterWorld = !WorldgenBenchmark.isRunning() && report != null && !report.fullDifferences().isEmpty();
-        this.differencesButton.visible = showDifferences;
-        this.enterWorldButton.visible = showEnterWorld;
-        if (showDifferences && showEnterWorld) {
-            this.differencesButton.setX(this.width / 2 - 148);
-            this.enterWorldButton.setX(this.width / 2 - 48);
-            this.actionButton.setX(this.width / 2 + 52);
-            this.actionButton.setWidth(96);
-        } else if (showDifferences) {
-            this.differencesButton.setX(this.width / 2 - 102);
-            this.actionButton.setX(this.width / 2 + 2);
-            this.actionButton.setWidth(100);
-        } else {
-            this.actionButton.setX(this.width / 2 - 50);
-            this.actionButton.setWidth(100);
-        }
     }
 
     private List<FormattedLine> lines() {
@@ -161,18 +164,6 @@ public final class WorldgenBenchmarkScreen extends Screen {
 
     private static String formatMillis(long nanos) {
         return String.format(Locale.ROOT, "%.3f", nanos / 1_000_000.0D);
-    }
-
-    private void renderTiledPanel(GuiGraphics guiGraphics, int x, int y, int width, int height) {
-        guiGraphics.fill(x, y, x + width, y + height, 0xAA000000);
-        for (int drawY = 0; drawY < height; drawY += 32) {
-            for (int drawX = 0; drawX < width; drawX += 32) {
-                int tileWidth = Math.min(32, width - drawX);
-                int tileHeight = Math.min(32, height - drawY);
-                guiGraphics.blit(PANEL_TEXTURE, x + drawX, y + drawY, 0, 0, tileWidth, tileHeight, 32, 32);
-            }
-        }
-        guiGraphics.fill(x, y, x + width, y + height, 0x88000000);
     }
 
     private record FormattedLine(Component text, int color) {

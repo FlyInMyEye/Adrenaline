@@ -3,12 +3,11 @@ package net.fly.adrenaline.client;
 import net.fly.adrenaline.compatdata.ModernFixCompat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
-public class ModernFixCompatScreen extends Screen {
+public class ModernFixCompatScreen extends ScreenAdapter {
 
     private Component status = Component.empty();
 
@@ -24,7 +23,7 @@ public class ModernFixCompatScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 40, 16777215);
 
         int y = 72;
@@ -36,8 +35,6 @@ public class ModernFixCompatScreen extends Screen {
         if (!this.status.getString().isEmpty()) {
             guiGraphics.drawCenteredString(this.font, this.status, this.width / 2, this.height - 78, 0xFF8080);
         }
-
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override

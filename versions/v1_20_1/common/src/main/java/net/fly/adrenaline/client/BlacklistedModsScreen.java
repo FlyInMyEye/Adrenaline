@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
-public final class BlacklistedModsScreen extends Screen {
+public final class BlacklistedModsScreen extends ScreenAdapter {
     private final Screen parent;
     private final List<ModInfo> mods = ModBlacklist.detected();
     private MultiLineLabel explanation = MultiLineLabel.EMPTY;
@@ -42,10 +42,9 @@ public final class BlacklistedModsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 16, 0xFFFF5555);
         this.explanation.renderCentered(graphics, this.width / 2, 36, 12, 0xFFE0E0E0);
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

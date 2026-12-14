@@ -3,15 +3,11 @@ package net.fly.adrenaline.client;
 import net.fly.adrenaline.compatdata.ModernFixCompat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
-public class ModernFixCompatScreen extends Screen {
-
-    private static final ResourceLocation PANEL_TEXTURE = new ResourceLocation("textures/gui/options_background.png");
+public class ModernFixCompatScreen extends ScreenAdapter {
 
     private Component status = Component.empty();
 
@@ -27,8 +23,7 @@ public class ModernFixCompatScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics);
-        this.renderTiledPanel(guiGraphics, 0, 0, this.width, this.height);
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 40, 16777215);
 
         int y = 72;
@@ -40,8 +35,6 @@ public class ModernFixCompatScreen extends Screen {
         if (!this.status.getString().isEmpty()) {
             guiGraphics.drawCenteredString(this.font, this.status, this.width / 2, this.height - 78, 0xFF8080);
         }
-
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -71,18 +64,6 @@ public class ModernFixCompatScreen extends Screen {
         if (this.minecraft != null) {
             this.minecraft.stop();
         }
-    }
-
-    private void renderTiledPanel(GuiGraphics guiGraphics, int x, int y, int width, int height) {
-        guiGraphics.fill(x, y, x + width, y + height, 0xAA000000);
-        for (int drawY = 0; drawY < height; drawY += 32) {
-            for (int drawX = 0; drawX < width; drawX += 32) {
-                int tileWidth = Math.min(32, width - drawX);
-                int tileHeight = Math.min(32, height - drawY);
-                guiGraphics.blit(PANEL_TEXTURE, x + drawX, y + drawY, 0, 0, tileWidth, tileHeight, 32, 32);
-            }
-        }
-        guiGraphics.fill(x, y, x + width, y + height, 0x88000000);
     }
 
     private record FormattedLine(Component text, int color) {

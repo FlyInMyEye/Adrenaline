@@ -18,6 +18,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,7 +29,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
-public class AdrenalineConfigScreen extends SettingsScreenAdapter {
+public class AdrenalineConfigScreen extends ScreenAdapter {
     private static final int CATEGORY_COLUMN_WIDTH = 120;
     private static final int MIN_OPTIONS_WIDTH = 320;
     private final Screen parent;
@@ -61,6 +62,7 @@ public class AdrenalineConfigScreen extends SettingsScreenAdapter {
 
     @Override
     protected void init() {
+        this.addRenderableOnly(new StringWidget(0, 15, this.width, this.font.lineHeight, this.title, this.font));
         int contentWidth = Math.min(this.width - 32, this.advanced ? 760 : 560);
         int left = (this.width - contentWidth) / 2;
         int sidebarWidth = this.advanced && contentWidth >= CATEGORY_COLUMN_WIDTH + MIN_OPTIONS_WIDTH ? CATEGORY_COLUMN_WIDTH : 0;
