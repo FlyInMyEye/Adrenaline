@@ -1,6 +1,7 @@
 package net.fly.adrenaline.client;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.fly.adrenaline.BuildConfig;
@@ -9,6 +10,7 @@ import net.fly.adrenaline.client.AdrenalineSettings.Setting;
 import net.fly.adrenaline.compat.ModBlacklist;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.config.ConfigSettings.Data;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -19,12 +21,14 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
-public class AdrenalineConfigScreen extends Screen {
+public class AdrenalineConfigScreen extends SettingsScreenAdapter {
     private static final int CATEGORY_COLUMN_WIDTH = 120;
     private static final int MIN_OPTIONS_WIDTH = 320;
     private final Screen parent;
@@ -80,11 +84,11 @@ public class AdrenalineConfigScreen extends Screen {
             this.addRenderableWidget(this.search);
             if (sidebarWidth > 0) {
                 SettingsList categories = this.addRenderableWidget(this.createCategories(sidebarWidth - 8, this.search.getY() - 4));
-                categories.setLeftPos(left);
+                categories.setColumnX(left);
             }
         }
         this.options = this.addRenderableWidget(new SettingsList(contentWidth - sidebarWidth, this.listTop, 24));
-        this.options.setLeftPos(left + sidebarWidth);
+        this.options.setColumnX(left + sidebarWidth);
         this.populateOptions(true);
         this.options.setScrollAmount(this.lastScroll);
 
@@ -129,7 +133,7 @@ public class AdrenalineConfigScreen extends Screen {
         String filter = this.query.strip().toLowerCase(Locale.ROOT);
         List<Setting> settings = this.advanced ? AdrenalineSettings.ALL : AdrenalineSettings.ALL.stream()
             .filter(setting -> setting.main)
-            .sorted(java.util.Comparator.comparingInt(setting -> switch (setting.group) {
+            .sorted(Comparator.comparingInt(setting -> switch (setting.group) {
                 case SCHEDULING -> 0;
                 case STARTUP -> 1;
                 default -> 2;
@@ -209,7 +213,7 @@ public class AdrenalineConfigScreen extends Screen {
     @Override
     public void tick() {
         if (this.search != null) {
-            this.search.tick();
+            this.tickSearch(this.search);
         }
         this.updateControls();
     }
@@ -233,8 +237,6 @@ public class AdrenalineConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(graphics);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFF);
         super.render(graphics, mouseX, mouseY, delta);
         if (this.options.children().isEmpty()) {
             graphics.drawCenteredString(this.font, Component.translatable("gui.adrenaline.config.no_results"), this.options.getRowLeft() + this.options.getRowWidth() / 2, this.listTop + 16, 0xA0A0A0);
@@ -251,12 +253,9 @@ public class AdrenalineConfigScreen extends Screen {
         return list;
     }
 
-    private final class SettingsList extends ContainerObjectSelectionList<Row> {
+    private final class SettingsList extends SettingsListAdapter<Row> {
         private SettingsList(int width, int top, int rowHeight) {
             super(AdrenalineConfigScreen.this.minecraft, width, AdrenalineConfigScreen.this.height, top, AdrenalineConfigScreen.this.listBottom, rowHeight);
-            this.setRenderBackground(false);
-            this.setRenderTopAndBottom(false);
-            this.setRenderSelection(false);
         }
 
         private void add(Row row) {
@@ -273,15 +272,6 @@ public class AdrenalineConfigScreen extends Screen {
             return this.width - 18;
         }
 
-        @Override
-        public int getRowLeft() {
-            return this.x0 + 2;
-        }
-
-        @Override
-        protected int getScrollbarPosition() {
-            return this.x1 - 8;
-        }
     }
 
     private abstract class Row extends ContainerObjectSelectionList.Entry<Row> {
@@ -310,7 +300,7 @@ public class AdrenalineConfigScreen extends Screen {
 
         @Override
         public void render(GuiGraphics graphics, int index, int y, int x, int width, int height, int mouseX, int mouseY, boolean hovered, float delta) {
-            graphics.drawString(AdrenalineConfigScreen.this.font, this.name.copy().withStyle(net.minecraft.ChatFormatting.BOLD), x + 2, y + 8, 0xFF59BD);
+            graphics.drawString(AdrenalineConfigScreen.this.font, this.name.copy().withStyle(ChatFormatting.BOLD), x + 2, y + 8, 0xFF59BD);
         }
     }
 
@@ -393,7 +383,7 @@ public class AdrenalineConfigScreen extends Screen {
             if (!this.setting.equal.test(draft, AdrenalineConfigScreen.this.session.saved)) {
                 name = name.copy().append(" *");
             }
-            List<net.minecraft.util.FormattedCharSequence> lines = AdrenalineConfigScreen.this.font.split(name, textWidth);
+            List<FormattedCharSequence> lines = AdrenalineConfigScreen.this.font.split(name, textWidth);
             int count = Math.min(2, lines.size());
             int textY = y + (20 - count * AdrenalineConfigScreen.this.font.lineHeight) / 2 + 1;
             for (int line = 0; line < count; line++) {
@@ -406,7 +396,7 @@ public class AdrenalineConfigScreen extends Screen {
             this.control.render(graphics, mouseX, mouseY, delta);
             this.reset.render(graphics, mouseX, mouseY, delta);
             if (hovered && mouseX < this.control.getX() && mouseY >= y && mouseY < y + 20) {
-                AdrenalineConfigScreen.this.setTooltipForNextRenderPass(this.control.getTooltip(), net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, true);
+                AdrenalineConfigScreen.this.setTooltipForNextRenderPass(this.control.getTooltip(), DefaultTooltipPositioner.INSTANCE, true);
             }
         }
     }

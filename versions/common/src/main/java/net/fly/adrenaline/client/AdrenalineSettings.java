@@ -1,6 +1,7 @@
 package net.fly.adrenaline.client;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
@@ -60,11 +61,11 @@ final class AdrenalineSettings {
             return text.withStyle(style -> style.withColor(mode == AdaptiveWorkerMode.OFF ? 0xFF5555 : 0xFFFF55));
         }
         if (value instanceof StagePriority priority) {
-            return Component.translatable("gui.adrenaline.stage_priority." + priority.name().toLowerCase(java.util.Locale.ROOT))
+            return Component.translatable("gui.adrenaline.stage_priority." + priority.name().toLowerCase(Locale.ROOT))
                 .withStyle(style -> style.withColor(switch (priority) { case FIFO -> 0xAAAAAA; case HIGHEST -> 0xFFFF55; case NEAREST -> 0x55FF55; }));
         }
         if (value instanceof Enum<?> mode) {
-            String name = mode.name().toLowerCase(java.util.Locale.ROOT);
+            String name = mode.name().toLowerCase(Locale.ROOT);
             int color = switch (name) { case "off" -> 0xFF5555; case "on", "blocking" -> 0x55FF55; default -> 0xFFFF55; };
             return Component.translatable("gui.adrenaline.toggle." + name).withStyle(style -> style.withColor(color));
         }
@@ -104,6 +105,10 @@ final class AdrenalineSettings {
         }
 
         Component description() {
+            if (this.id.equals("featureSafetyRadius") && AdrenalineConfig.featureSafetyRadiusAppliesNextWorld()) {
+                return Component.translatable("tooltip.adrenaline.config." + this.key)
+                    .append("\n").append(Component.translatable("gui.adrenaline.config.applies_next_world"));
+            }
             return Component.translatable("tooltip.adrenaline.config." + this.key);
         }
 

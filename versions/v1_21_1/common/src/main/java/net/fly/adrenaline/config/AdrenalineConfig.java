@@ -108,6 +108,10 @@ public class AdrenalineConfig extends ConfigRuntime {
         return true;
     }
 
+    public static boolean featureSafetyRadiusAppliesNextWorld() {
+        return true;
+    }
+
     public static int resolvedFeatureSafetyRadius() {
         int active = FeatureSafety.activeRadius();
         return active == 0 ? configuredFeatureSafetyRadius() : active;
