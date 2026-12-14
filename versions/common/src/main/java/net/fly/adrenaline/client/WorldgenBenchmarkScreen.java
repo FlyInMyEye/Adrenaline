@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class WorldgenBenchmarkScreen extends Screen {
 
-    private static final ResourceLocation PANEL_TEXTURE = new ResourceLocation("textures/gui/options_background.png");
+    private static final ResourceLocation PANEL_TEXTURE = ClientVersionAccess.PANEL_TEXTURE;
 
     private final Screen parent;
     private Button actionButton;
@@ -51,7 +51,7 @@ public final class WorldgenBenchmarkScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics);
+        ClientVersionAccess.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         this.renderTiledPanel(guiGraphics, 0, 0, this.width, this.height);
         guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 24, 16777215);
         int y = 54;

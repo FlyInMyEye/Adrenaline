@@ -11,9 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class WorldgenDifferencesScreen extends Screen {
+public final class WorldgenDifferencesScreen extends ScrollingScreenAdapter {
 
-    private static final ResourceLocation PANEL_TEXTURE = new ResourceLocation("textures/gui/options_background.png");
+    private static final ResourceLocation PANEL_TEXTURE = ClientVersionAccess.PANEL_TEXTURE;
     private static final int ROW_HEIGHT = 20;
 
     private final Screen parent;
@@ -58,7 +58,7 @@ public final class WorldgenDifferencesScreen extends Screen {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         this.updateAnimatedScroll();
-        this.renderBackground(guiGraphics);
+        ClientVersionAccess.renderBackground(this, guiGraphics, mouseX, mouseY, partialTick);
         this.renderTiledPanel(guiGraphics, 0, 0, this.width, this.height);
         Component title = Component.translatable("gui.adrenaline.benchmark.differences_stage_title", this.noiseStage ? "NOISE" : "FULL", this.differences().size());
         guiGraphics.drawCenteredString(this.font, title, this.width / 2, 14, 16777215);
@@ -97,9 +97,9 @@ public final class WorldgenDifferencesScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
         if (this.maxScroll <= 0) {
-            return super.mouseScrolled(mouseX, mouseY, delta);
+            return super.mouseScrolled(mouseX, mouseY, horizontal, delta);
         }
 
         this.targetScrollOffset = Math.max(0, Math.min(this.maxScroll, this.targetScrollOffset - (int) Math.signum(delta) * 16));

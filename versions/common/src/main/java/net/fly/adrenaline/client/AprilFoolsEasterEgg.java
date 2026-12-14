@@ -45,6 +45,6 @@ public final class AprilFoolsEasterEgg {
     }
 
     private static ResourceLocation frame(int index) {
-        return ResourceLocation.fromNamespaceAndPath("adrenaline", "textures/gui/april_fools_" + index + ".png");
+        return ClientVersionAccess.resourceLocation("adrenaline", "textures/gui/april_fools_" + index + ".png");
     }
 }

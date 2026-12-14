@@ -3,7 +3,6 @@ package net.fly.adrenaline.client;
 import java.nio.file.Path;
 import net.fly.adrenaline.mixin.MixinMinecraftFrameInvoker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
@@ -59,7 +58,7 @@ public final class BackgroundWorldSave {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft != null && minecraft.isSameThread() && minecraft.isRunning() && serverThread.isAlive()) {
             Screen previous = minecraft.screen;
-            Screen waiting = new GenericMessageScreen(Component.translatable("menu.savingLevel"));
+            Screen waiting = ClientVersionAccess.messageScreen(Component.translatable("menu.savingLevel"));
             minecraft.setScreen(waiting);
             try {
                 minecraft.managedBlock(() -> {

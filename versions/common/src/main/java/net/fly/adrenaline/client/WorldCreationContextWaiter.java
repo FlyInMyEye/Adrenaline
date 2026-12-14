@@ -10,7 +10,6 @@ import net.fly.adrenaline.mixin.MixinMinecraftFrameInvoker;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.util.WorldgenPreparation;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
@@ -61,7 +60,7 @@ public final class WorldCreationContextWaiter {
         try {
             if (isPreparing()) {
                 Screen previousScreen = minecraft.screen;
-                Screen waiting = new GenericDirtMessageScreen(Component.translatable("createWorld.preparing"));
+                Screen waiting = ClientVersionAccess.messageScreen(Component.translatable("createWorld.preparing"));
                 minecraft.setScreen(waiting);
                 try {
                     minecraft.managedBlock(() -> {
