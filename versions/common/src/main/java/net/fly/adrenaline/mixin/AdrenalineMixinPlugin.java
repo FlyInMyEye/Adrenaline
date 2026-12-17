@@ -9,9 +9,6 @@ import net.fly.adrenaline.compat.MixinPlatform;
 import net.fly.adrenaline.compat.NoiseChunkBytecodePatches;
 import net.fly.adrenaline.compat.OptimizationTakeoverDetector;
 import net.fly.adrenaline.compatdata.ModernFixCompat;
-import net.fly.adrenaline.optimization.CompiledOptimizations;
-import net.fly.adrenaline.optimization.OptimizationRegistry;
-import net.fly.adrenaline.platform.BuildTarget;
 import net.fly.adrenaline.worldgen.SurfaceRuleHooks;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -19,8 +16,6 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.service.MixinService;
 
 public final class AdrenalineMixinPlugin implements IMixinConfigPlugin {
-    private static final CompiledOptimizations OPTIMIZATIONS = OptimizationRegistry.WORLDGEN.compile(
-        BuildTarget.of(BuildConfig.MINECRAFT_VERSION, BuildConfig.LOADER));
     private static final Set<String> DEBUG_MIXINS = Set.of(
         MixinPlatform.DEBUG_MIXIN,
         "net.fly.adrenaline.mixin.MixinLoggerChunkProgressListener",
@@ -48,7 +43,7 @@ public final class AdrenalineMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (!OPTIMIZATIONS.appliesMixin(mixinClassName)) {
+        if (!BuildConfig.appliesMixin(mixinClassName)) {
             return false;
         }
         if (mixinClassName.equals("net.fly.adrenaline.mixin.MixinTectonicInvert") && !MixinPlatform.isModLoaded("tectonic")) {

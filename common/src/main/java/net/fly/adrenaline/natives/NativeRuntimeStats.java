@@ -4,11 +4,11 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Supplier;
+import net.fly.adrenaline.BuildConfig;
 
 public final class NativeRuntimeStats {
 
     private static final int SAMPLE_MASK = 255;
-    private static final boolean DEBUG = NativeRuntimeStats.debugBuild();
     private static final StageStats[] STAGES = {
         new StageStats("Perlin"),
         new StageStats("Density"),
@@ -28,7 +28,7 @@ public final class NativeRuntimeStats {
     }
 
     public static long begin(Stage stage) {
-        if (!DEBUG) {
+        if (!BuildConfig.DEBUG) {
             return 0L;
         }
         int count = ++WORKER_SAMPLES.get().counters[stage.ordinal()];
@@ -54,7 +54,7 @@ public final class NativeRuntimeStats {
     }
 
     public static <T> Supplier<T> wrapStageTask(Supplier<T> task) {
-        if (!DEBUG) {
+        if (!BuildConfig.DEBUG) {
             return task;
         }
         StageTimer timer = WORKER_SAMPLES.get().timer;
@@ -62,7 +62,7 @@ public final class NativeRuntimeStats {
     }
 
     public static String summary() {
-        if (!DEBUG) {
+        if (!BuildConfig.DEBUG) {
             return "Native runtime stats are only available in debug builds.";
         }
         StringBuilder result = new StringBuilder("Native stages (1/256 sampled): ");
@@ -96,14 +96,6 @@ public final class NativeRuntimeStats {
         AQUIFER_LOCATE,
         AQUIFER_CLASSIFY,
         AQUIFER_CONTEXT
-    }
-
-    private static boolean debugBuild() {
-        try {
-            return Class.forName("net.fly.adrenaline.BuildConfig").getField("DEBUG").getBoolean(null);
-        } catch (ReflectiveOperationException | LinkageError ignored) {
-            return false;
-        }
     }
 
     public static final class StageTimer {

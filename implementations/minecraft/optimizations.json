@@ -1,177 +1,19 @@
 {
   "sources": {
-    "shapes": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/shapes/src/main/java",
-      "mixins": ["MixinBlock"]
-    },
-    "noise_data": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/noise-data/src/main/java",
-      "mixins": ["MixinPerlinNoise", "levelgen.AdrenalineMixinImprovedNoiseAccess"]
-    },
-    "hooks": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/hooks/src/main/java",
-      "mixins": [
-        "MixinAdditionalOptimizationTakeoverDetector",
-        "MixinBiomeOptimizationTakeoverDetector",
-        "MixinOptimizationTakeoverDetector",
-        "MixinServerOptimizationTakeoverDetector",
-        "MixinSurfaceNoiseOptimizationTakeoverDetector"
-      ]
-    },
-    "features": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/features/src/main/java",
-      "mixins": [
-        "MixinGeodeFeature",
-        "MixinHeightRangePlacementAccessor",
-        "MixinHeightmapPlacementAccessor",
-        "MixinHolderReferenceAccessor",
-        "MixinOreFeature",
-        "MixinPalettedContainerData",
-        "MixinPalettedContainerRevision",
-        "MixinPlacedFeature",
-        "MixinPlacementFilterInvoker",
-        "MixinRandomOffsetPlacementAccessor",
-        "MixinRepeatingPlacementInvoker",
-        "MixinTreeFeature"
-      ]
-    },
-    "density": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/density/src/main/java",
-      "mixins": [
-        "MixinBlendedNoise",
-        "MixinBlender",
-        "MixinCubicSplineMultipoint",
-        "MixinCubicSplineMultipointInvoker",
-        "MixinDensityFunctionsAp2",
-        "MixinDensityFunctionsBeardifierMarker",
-        "MixinDensityFunctionsBlendDensity",
-        "MixinDensityFunctionsClamp",
-        "MixinDensityFunctionsConstant",
-        "MixinDensityFunctionsHolderHolder",
-        "MixinDensityFunctionsMapped",
-        "MixinDensityFunctionsMapping",
-        "MixinDensityFunctionsMulOrAdd",
-        "MixinDensityFunctionsNoise",
-        "MixinDensityFunctionsRangeChoice",
-        "MixinDensityFunctionsShift",
-        "MixinDensityFunctionsShiftA",
-        "MixinDensityFunctionsShiftB",
-        "MixinDensityFunctionsShiftedNoise",
-        "MixinDensityFunctionsSpline",
-        "MixinDensityFunctionsSplineCoordinate",
-        "MixinDensityFunctionsWeirdScaledSampler",
-        "MixinDensityFunctionsYClampedGradient",
-        "MixinNoiseChunkAccessor",
-        "MixinNoiseChunkBlenderAllocation",
-        "MixinNoiseChunkCacheAllInCell",
-        "MixinNoiseChunkCacheOnce",
-        "MixinNoiseChunkFlatCacheAllocation",
-        "MixinNoiseInterpolator",
-        "MixinNormalNoise",
-        "MixinRandomStateMapping",
-        "levelgen.AdrenalineMixinNoiseInterpolatorView"
-      ]
-    },
-    "biomes": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/biomes/src/main/java",
-      "mixins": [
-        "MixinClimateParameterList",
-        "MixinClimatePositionalSearch",
-        "MixinClimateRTree",
-        "MixinStreamsClimateSampler"
-      ]
-    },
-    "surface_api_120": {
-      "targets": ["1.20.1/all"],
-      "directory": "implementations/minecraft/surface/mc120/src/main/java",
-      "mixins": []
-    },
-    "surface_api_121": {
-      "targets": ["1.21.1/all"],
-      "directory": "implementations/minecraft/surface/mc121/src/main/java",
-      "mixins": []
-    },
-    "surface": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/surface/src/main/java",
-      "mixins": [
-        "MixinBiomeManager",
-        "MixinSurfaceBandNoise",
-        "MixinSurfaceSystem",
-        "levelgen.AdrenalineMixinBiomeTemperatureAccess",
-        "levelgen.AdrenalineMixinFrozenTemperatureAccess",
-        "levelgen.AdrenalineMixinLegacyPositionalFactoryAccess",
-        "levelgen.AdrenalineMixinPerlinSimplexNoiseAccess",
-        "levelgen.AdrenalineMixinSimplexNoiseAccess",
-        "levelgen.AdrenalineMixinSurfaceBiomeCondition",
-        "levelgen.AdrenalineMixinSurfaceBiomeConditionSource",
-        "levelgen.AdrenalineMixinSurfaceConditions",
-        "levelgen.AdrenalineMixinSurfaceHolders",
-        "levelgen.AdrenalineMixinSurfacePositionAccess",
-        "levelgen.AdrenalineMixinSurfaceRulesContext",
-        "levelgen.AdrenalineMixinSurfaceRulesContextApi",
-        "levelgen.AdrenalineMixinSurfaceRulesContextMutable",
-        "levelgen.AdrenalineMixinSurfaceSystemAccess",
-        "levelgen.AdrenalineMixinSurfaceVectorAccess",
-        "levelgen.AdrenalineMixinXoroshiroPositionalFactoryAccess"
-      ]
-    },
-    "terrain": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/terrain/src/main/java",
-      "mixins": [
-        "MixinHeightmapAccessor",
-        "MixinLegacyRandomSourceAccessor",
-        "MixinLevelChunkSectionAccessor",
-        "MixinMaterialRuleList",
-        "MixinNoiseBasedChunkGeneratorRandom",
-        "MixinNoiseChunkOreVeinifier",
-        "MixinOreVeinifierInvoker",
-        "MixinStructureTemplatePalette",
-        "MixinWorldGenRegion",
-        "levelgen.AdrenalineMixinCacheAllInCellAccessor"
-      ]
-    },
-    "aquifer": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/aquifer/src/main/java",
-      "mixins": [
-        "MixinAquiferFluidStatus",
-        "MixinNoiseBasedAquifer"
-      ]
-    },
-    "storage": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/storage/src/main/java",
-      "mixins": [
-        "MixinEntityStorage",
-        "MixinIOWorker",
-        "MixinIOWorkerPendingStoreAccessor",
-        "MixinPalettedContainerPacking",
-        "MixinRegionFileStorageInvoker"
-      ]
-    },
-    "scheduling": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/scheduling/src/main/java",
-      "mixins": [
-        "MixinChunkMapMaintenanceInvoker",
-        "MixinChunkTaskPriorityQueueSorter",
-        "MixinIntegratedServerPausedChunkMaintenance",
-        "MixinMessageAccessor"
-      ]
-    },
-    "platform": {
-      "targets": ["1.20.1/all", "1.21.1/all"],
-      "directory": "implementations/minecraft/platform/src/main/java",
-      "mixins": []
-    }
+    "shapes": ["1.20.1/all", "1.21.1/all"],
+    "noise-data": ["1.20.1/all", "1.21.1/all"],
+    "hooks": ["1.20.1/all", "1.21.1/all"],
+    "features": ["1.20.1/all", "1.21.1/all"],
+    "density": ["1.20.1/all", "1.21.1/all"],
+    "biomes": ["1.20.1/all", "1.21.1/all"],
+    "surface/mc120": ["1.20.1/all"],
+    "surface/mc121": ["1.21.1/all"],
+    "surface": ["1.20.1/all", "1.21.1/all"],
+    "terrain": ["1.20.1/all", "1.21.1/all"],
+    "aquifer": ["1.20.1/all", "1.21.1/all"],
+    "storage": ["1.20.1/all", "1.21.1/all"],
+    "scheduling": ["1.20.1/all", "1.21.1/all"],
+    "platform": ["1.20.1/all", "1.21.1/all"]
   },
   "optimizations": {
     "TERRAIN_FILL": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinNoiseBasedChunkGenerator"], "sources": ["terrain"]}],
@@ -214,8 +56,8 @@
     "SURFACE_BIOMES": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinSurfaceSystem", "levelgen.AdrenalineMixinSurfaceRulesContext"], "sources": ["surface", "terrain", "hooks"]}],
     "SURFACE_DEPTH_NOISE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinSurfaceSystem"], "sources": ["surface", "terrain", "hooks"]}],
     "SURFACE_BAND_NOISE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinSurfaceBandNoise"], "sources": ["surface", "terrain", "hooks"]}],
-    "NATIVE_PERLIN": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinDensityFunctionsNoise", "MixinNoiseInterpolator", "MixinNormalNoise"], "sources": ["noise_data", "density"]}],
-    "NATIVE_BLENDED_NOISE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinBlendedNoise"], "sources": ["noise_data", "density"]}],
+    "NATIVE_PERLIN": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinDensityFunctionsNoise", "MixinNoiseInterpolator", "MixinNormalNoise"], "sources": ["noise-data", "density"]}],
+    "NATIVE_BLENDED_NOISE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinBlendedNoise"], "sources": ["noise-data", "density"]}],
     "NATIVE_SURFACE_RULES": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinSurfaceSystem"], "sources": ["surface", "terrain", "hooks"]}],
     "AQUIFER": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinNoiseBasedAquifer"], "sources": ["aquifer", "hooks"]}],
     "BEARDIFIER": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinBeardifier"]}],
@@ -243,7 +85,7 @@
     "FLAT_CACHE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinNoiseChunkFlatCacheAllocation"], "sources": ["density"]}],
     "BLENDING": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinBlender"], "sources": ["density"]}],
     "FAST_LEGACY_RANDOM": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinNoiseBasedChunkGeneratorRandom"], "sources": ["terrain"]}],
-    "GEODE_FILTER": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinGeodeFeature"], "sources": ["noise_data", "features", "hooks"]}],
+    "GEODE_FILTER": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinGeodeFeature"], "sources": ["noise-data", "features", "hooks"]}],
     "PALETTE_RESIZE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinPalettedContainerData"], "sources": ["features", "hooks"]}],
     "ORE_TARGETS": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinOreFeature"], "sources": ["features", "hooks"]}],
     "FEATURE_PLACEMENT": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinPlacedFeature"], "sources": ["features", "hooks"]}],
@@ -254,7 +96,7 @@
       {"targets": ["1.21.1/all"], "mixins": ["MixinNoiseChunkCells", "MixinNoiseChunkPreliminarySurface", "MixinNoiseChunkCacheAllInCell"], "sources": ["density"]}
     ],
     "NATIVE_AQUIFER": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinNoiseBasedAquifer"], "sources": ["aquifer", "hooks"]}],
-    "NATIVE_SURFACE_NOISE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinSurfaceSystem", "MixinSurfaceBandNoise"], "sources": ["noise_data", "surface"]}],
+    "NATIVE_SURFACE_NOISE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinSurfaceSystem", "MixinSurfaceBandNoise"], "sources": ["noise-data", "surface"]}],
     "AQUIFER_STATUS_CACHE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinNoiseBasedAquifer"], "sources": ["aquifer", "hooks"]}]
   }
 }

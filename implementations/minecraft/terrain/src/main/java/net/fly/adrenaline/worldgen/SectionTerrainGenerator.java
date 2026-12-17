@@ -3,7 +3,7 @@ package net.fly.adrenaline.worldgen;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
-import net.fly.adrenaline.platform.BuildInfo;
+import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
 import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.mixin.MixinNoiseChunkAccessor;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 
 public final class SectionTerrainGenerator {
 
-    private static final int VERIFY_INTERVAL = BuildInfo.current().debug() ? Math.max(0, Integer.getInteger("adrenaline.sectionVerifyInterval", 64)) : 0;
+    private static final int VERIFY_INTERVAL = BuildConfig.DEBUG ? Math.max(0, Integer.getInteger("adrenaline.sectionVerifyInterval", 64)) : 0;
     private static final AtomicLong SEQUENCE = new AtomicLong();
     private static final AtomicBoolean VERIFIED = new AtomicBoolean(true);
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();

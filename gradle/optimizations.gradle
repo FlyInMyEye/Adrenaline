@@ -1,0 +1,56 @@
+import groovy.json.JsonSlurper
+
+def minecraft = project(':common').file('../implementations/minecraft')
+def catalog = new JsonSlurper().parse(new File(minecraft, 'optimizations.json'))
+def version = findProject(':minecraft') == null ? '' : minecraftVersion
+def loader = findProject(':minecraft') == null ? '' : loaderId
+def matches = { targets ->
+    for (String target : targets) {
+        if (!(target ==~ /(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.[1-9]\d*)?\/(?:all|fabric|forge|neoforge)/)) {
+            throw new GradleException("Invalid optimization target: ${target}")
+        }
+    }
+    targets.contains(version + '/all') || targets.contains(version + '/' + loader)
+}
+
+def selected = [:]
+def omittedMixins = [] as Set
+def compiledMixins = [] as Set
+catalog.sources.each { name, targets ->
+    def source = new File(minecraft, "${name}/src/main/java")
+    if (!source.isDirectory()) throw new GradleException("Unknown source directory: ${source}")
+    def included = matches(targets)
+    if (included) selected[name] = source
+    def mixins = included ? compiledMixins : omittedMixins
+    fileTree(new File(source, 'net/fly/adrenaline/mixin')).matching { include '**/*.java' }.visit { entry ->
+        if (!entry.directory) mixins.add(entry.relativePath.pathString.minus('.java').replace('/', '.'))
+    }
+}
+ext.implementationSources = selected
+omittedMixins.removeAll(compiledMixins)
+
+def controlled = [] as Set
+def active = [] as Set
+def flags = catalog.optimizations.collect { name, implementations ->
+    def enabled = false
+    implementations.each { implementation ->
+        def required = implementation.sources ?: []
+        def mixins = implementation.mixins
+        if (!catalog.sources.keySet().containsAll(required)) throw new GradleException("Unknown source for ${name}: ${required}")
+        controlled.addAll(mixins)
+        if (matches(implementation.targets) && selected.keySet().containsAll(required) && Collections.disjoint(mixins, omittedMixins)) {
+            if (enabled) throw new GradleException("Overlapping implementations for ${name} on ${version}/${loader}")
+            enabled = true
+            active.addAll(mixins)
+        }
+    }
+    "case ${name} -> ${enabled};"
+}
+def excluded = (omittedMixins + controlled - active).sort()
+ext.buildConstants = [
+    debug: !providers.gradleProperty('prodBuild').map { it.toBoolean() }.getOrElse(false),
+    version: version,
+    loader: loader,
+    flags: flags.join('\n            '),
+    excluded: excluded.collect { '"net.fly.adrenaline.mixin.' + it + '"' }.join(',\n        ')
+]

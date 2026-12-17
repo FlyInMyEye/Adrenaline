@@ -20,7 +20,6 @@ repositories {
 }
 
 dependencies {
-    compileOnlyApi 'com.google.code.gson:gson:2.10'
     compileOnlyApi 'org.apache.logging.log4j:log4j-api:2.19.0'
     compileOnlyApi 'org.ow2.asm:asm-tree:9.5'
     compileOnlyApi 'org.ow2.asm:asm-analysis:9.5'
@@ -34,12 +33,21 @@ configurations {
     }
 }
 
-artifacts {
-    commonJava sourceSets.main.java.sourceDirectories.singleFile
+def generatedSources = layout.buildDirectory.dir('generated/sources/buildConfig/java')
+def generateBuildConfig = tasks.register('generateBuildConfig', Sync) {
+    inputs.properties(rootProject.buildConstants)
+    from('src/templates') {
+        expand(rootProject.buildConstants)
+        rename 'BuildConfig.java.template', 'BuildConfig.java'
+    }
+    into(generatedSources)
 }
+sourceSets.main.java.srcDir(generateBuildConfig)
 
-tasks.named('processResources') {
-    from('../assets/adrenaline/optimizations.json') {
-        into 'adrenaline'
+artifacts {
+    commonJava file('src/main/java')
+    commonJava(generatedSources) {
+        builtBy generateBuildConfig
+        classifier = 'buildConfig'
     }
 }

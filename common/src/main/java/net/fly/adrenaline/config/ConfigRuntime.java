@@ -1,5 +1,6 @@
 package net.fly.adrenaline.config;
 
+import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.config.ConfigSettings.AdaptiveWorkerMode;
@@ -9,9 +10,6 @@ import net.fly.adrenaline.config.ConfigSettings.StagePriority;
 import net.fly.adrenaline.config.ConfigSettings.StartBeforehandMode;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 import net.fly.adrenaline.natives.AdrenalineNatives;
-import net.fly.adrenaline.optimization.CompiledOptimizations;
-import net.fly.adrenaline.optimization.OptimizationRegistry;
-import net.fly.adrenaline.platform.BuildInfo;
 
 public class ConfigRuntime {
 
@@ -25,15 +23,12 @@ public class ConfigRuntime {
     public static final int MIN_FEATURE_SAFETY_RADIUS = ConfigSettings.MIN_FEATURE_SAFETY_RADIUS;
     public static final int MAX_FEATURE_SAFETY_RADIUS = ConfigSettings.MAX_FEATURE_SAFETY_RADIUS;
 
-    private static final boolean DEBUG = BuildInfo.current().debug();
-    private static final CompiledOptimizations OPTIMIZATIONS = OptimizationRegistry.WORLDGEN.compile(
-        BuildInfo.current().target());
     protected static volatile Data data = new Data();
     private static volatile Data runtimeOverride;
     private static final ThreadLocal<Data> THREAD_OVERRIDE = new ThreadLocal<>();
 
     public static Data get() {
-        if (!DEBUG) {
+        if (!BuildConfig.DEBUG) {
             return data;
         }
         Data override = THREAD_OVERRIDE.get();
@@ -59,20 +54,20 @@ public class ConfigRuntime {
     }
 
     public static void setRuntimeOverride(Data value) {
-        if (DEBUG) {
+        if (BuildConfig.DEBUG) {
             if (value != null) ConfigSettings.resetWorkInProgress(value);
             runtimeOverride = value;
         }
     }
 
     public static void clearRuntimeOverride() {
-        if (DEBUG) {
+        if (BuildConfig.DEBUG) {
             runtimeOverride = null;
         }
     }
 
     public static boolean hasGenerationOverride() {
-        return DEBUG && (runtimeOverride != null || THREAD_OVERRIDE.get() != null);
+        return BuildConfig.DEBUG && (runtimeOverride != null || THREAD_OVERRIDE.get() != null);
     }
 
     public static int resolvedGenerationWorkerThreads() {
@@ -108,7 +103,7 @@ public class ConfigRuntime {
     }
 
     public static boolean isOptimizationAvailable(Optimization optimization) {
-        return OPTIMIZATIONS.supports(optimization);
+        return BuildConfig.supports(optimization);
     }
 
     private static boolean optimizationEnabled(Optimization optimization) {
@@ -349,7 +344,7 @@ public class ConfigRuntime {
     }
 
     public static boolean showThreadVisualizer() {
-        return DEBUG && get().showThreadVisualizer;
+        return BuildConfig.DEBUG && get().showThreadVisualizer;
     }
 
     public static boolean prepareWorldCreationContext() {
@@ -366,11 +361,11 @@ public class ConfigRuntime {
     }
 
     public static boolean debugLoggingEnabled() {
-        return DEBUG && get().debugLogging;
+        return BuildConfig.DEBUG && get().debugLogging;
     }
 
     public static boolean forceEasterEgg() {
-        return DEBUG && get().forceEasterEgg;
+        return BuildConfig.DEBUG && get().forceEasterEgg;
     }
 
     public static boolean isWorkInProgress(String setting) {

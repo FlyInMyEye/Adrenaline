@@ -1,5 +1,3 @@
-import groovy.json.JsonSlurper
-
 plugins {
     id 'java-library'
 }
@@ -10,11 +8,8 @@ base.archivesName = "${rootProject.modId}-minecraft"
 layout.buildDirectory = rootProject.layout.buildDirectory.dir('minecraft')
 java.toolchain.languageVersion.set(rootProject.java.toolchain.languageVersion)
 
-def catalog = new JsonSlurper().parse(file('../../assets/adrenaline/optimizations.json'))
-def target = "${rootProject.minecraftVersion}/${rootProject.loaderId}".toString()
-def allLoaders = "${rootProject.minecraftVersion}/all".toString()
-def selectedSources = catalog.sources.findAll { id, source -> source.targets.contains(target) || source.targets.contains(allLoaders) }
-sourceSets.main.java.setSrcDirs(selectedSources.values().collect { source -> file("../../${source.directory}") })
+def selectedSources = rootProject.implementationSources
+sourceSets.main.java.setSrcDirs(selectedSources.values())
 
 tasks.withType(JavaCompile).configureEach {
     options.release.set(rootProject.tasks.named('compileJava', JavaCompile).flatMap { it.options.release })
@@ -39,8 +34,8 @@ configurations {
 
 artifacts {
     selectedSources.each { id, source ->
-        commonJava(file("../../${source.directory}")) {
-            classifier = id
+        commonJava(source) {
+            classifier = id.replace('/', '-')
         }
     }
 }

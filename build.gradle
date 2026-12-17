@@ -3,6 +3,7 @@ plugins {
 }
 
 apply from: 'gradle/natives.gradle'
+apply from: 'gradle/optimizations.gradle'
 
 def buildTargets = [
     [version: 'v1_20_1', loader: 'fabric', java: 21],

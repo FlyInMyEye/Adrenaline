@@ -1,0 +1,24 @@
+package net.fly.adrenaline;
+
+import java.util.Set;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
+
+public final class BuildConfig {
+    public static final boolean DEBUG = ${debug};
+    public static final String MINECRAFT_VERSION = "${version}";
+    public static final String LOADER = "${loader}";
+    private static final Set<String> EXCLUDED_MIXINS = Set.of(${excluded});
+
+    private BuildConfig() {
+    }
+
+    public static boolean supports(Optimization optimization) {
+        return switch (optimization) {
+            ${flags}
+        };
+    }
+
+    public static boolean appliesMixin(String className) {
+        return !EXCLUDED_MIXINS.contains(className);
+    }
+}

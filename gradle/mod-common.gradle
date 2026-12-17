@@ -1,3 +1,5 @@
+apply from: '../../../gradle/optimizations.gradle'
+
 def workspaceProperties = new Properties()
 file('../../../gradle.properties').withInputStream { input -> workspaceProperties.load(input) }
 ext.modProperties = ['mod_id', 'mod_name', 'mod_group_id', 'mod_version', 'mod_authors', 'mod_license', 'mod_description']
@@ -19,8 +21,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 ext.prodBuild = providers.gradleProperty('prodBuild').map { it.toBoolean() }.orElse(false)
-def generatedBuildConfigDir = layout.buildDirectory.dir('generated/sources/buildConfig/java')
-sourceSets.main.java.srcDirs('../../common/src/main/java', '../common/src/main/java', generatedBuildConfigDir)
+sourceSets.main.java.srcDirs('../../common/src/main/java', '../common/src/main/java')
 
 configurations {
     commonJava {
@@ -42,49 +43,10 @@ dependencies {
 
 java.withSourcesJar()
 
-def generateBuildConfig = tasks.register('generateBuildConfig') {
-    inputs.property('prodBuild', prodBuild)
-    inputs.property('minecraftVersion', minecraftVersion)
-    inputs.property('loaderId', loaderId)
-    outputs.dir(generatedBuildConfigDir)
-    doLast {
-        def outputFile = generatedBuildConfigDir.get().file('net/fly/adrenaline/BuildConfig.java').asFile
-        outputFile.parentFile.mkdirs()
-        outputFile.text = """package net.fly.adrenaline;
-
-import net.fly.adrenaline.platform.BuildInfo;
-import net.fly.adrenaline.platform.BuildTarget;
-
-public final class BuildConfig implements BuildInfo {
-    public static final boolean DEBUG = ${!prodBuild.get()};
-    public static final String MINECRAFT_VERSION = "${minecraftVersion}";
-    public static final String LOADER = "${loaderId}";
-
-    private static final BuildTarget TARGET = BuildTarget.of(MINECRAFT_VERSION, LOADER);
-
-    public BuildConfig() {
-    }
-
-    @Override
-    public boolean debug() {
-        return DEBUG;
-    }
-
-    @Override
-    public BuildTarget target() {
-        return TARGET;
-    }
-}
-"""
-    }
-}
-
 tasks.named('compileJava') {
-    dependsOn generateBuildConfig
     source(configurations.commonJava)
 }
 tasks.named('sourcesJar') {
-    dependsOn generateBuildConfig
     from(configurations.commonJava)
 }
 tasks.withType(Jar).configureEach {
