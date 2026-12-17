@@ -6,307 +6,69 @@ apply from: 'gradle/natives.gradle'
 apply from: 'gradle/optimizations.gradle'
 
 def buildTargets = [
-    [version: 'v1_20_1', loader: 'fabric', java: 21],
-    [version: 'v1_20_1', loader: 'forge', java: 17],
-    [version: 'v1_21_1', loader: 'fabric', java: 21],
-    [version: 'v1_21_1', loader: 'forge', java: 21],
-    [version: 'v1_21_1', loader: 'neoforge', java: 21]
+    [version: '1.20.1', loader: 'fabric', java: 21],
+    [version: '1.20.1', loader: 'forge', java: 17],
+    [version: '1.21.1', loader: 'fabric', java: 21],
+    [version: '1.21.1', loader: 'forge', java: 21],
+    [version: '1.21.1', loader: 'neoforge', java: 21]
 ]
-
+def releases = [
+    '1.20.1': [name: '1.20.x', versions: '1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6'],
+    '1.21.1': [name: 'tricky-trials', versions: '1.21,1.21.1']
+]
+def destinations = [modrinth: 'ToModrinth', curseforge: 'ToCurseforge', everywhere: 'Everywhere']
+def publishAll = destinations.collectEntries { id, suffix -> [(id): tasks.register("publishAll${suffix}")] }
+def windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
 def buildAll = tasks.register('buildAll')
 def buildProd = tasks.register('buildProd')
+
 buildTargets.each { target ->
+    def directory = 'v' + target.version.replace('.', '_')
+    def suffix = "${directory}_${target.loader}"
+    def path = "versions/${directory}/${target.loader}"
+    def javaHome = providers.gradleProperty("java_${target.java}_home")
+        .orElse(providers.environmentVariable("JAVA${target.java}_HOME"))
+        .orElse(providers.environmentVariable('JAVA_HOME')).orNull
     [false, true].each { production ->
-        def suffix = "${target.version}_${target.loader}"
         def taskName = "${production ? 'buildProd' : 'build'}_${suffix}"
         def buildTask = tasks.register(taskName, Exec) {
             group = 'build'
             description = "Build ${suffix} (${production ? 'production' : 'debug'})."
             dependsOn 'buildNative'
-            workingDir file("versions/${target.version}/${target.loader}")
-            def windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
+            workingDir file(path)
             commandLine windows ? ['cmd', '/c', 'gradlew.bat'] : ['./gradlew']
             args '--no-daemon', 'build', "-PprodBuild=${production}", '-PnativeBuildPrepared=true'
-            if (gradle.startParameter.offline) {
-                args '--offline'
-            }
-            def javaHome = providers.gradleProperty("java_${target.java}_home")
-                .orElse(providers.environmentVariable("JAVA${target.java}_HOME"))
-                .orElse(providers.environmentVariable('JAVA_HOME')).orNull
-            if (javaHome != null && !javaHome.trim().isEmpty()) {
-                environment 'JAVA_HOME', javaHome
-            }
+            if (gradle.startParameter.offline) args '--offline'
+            if (javaHome?.trim()) environment 'JAVA_HOME', javaHome
         }
         (production ? buildProd : buildAll).configure { dependsOn buildTask }
     }
+
+    def release = releases[target.version]
+    if (release == null) return
+    destinations.each { id, action ->
+        def publishTask = tasks.register("publish_${suffix}_${id}", Exec) {
+            dependsOn "build_${suffix}"
+            workingDir file('publish-provider')
+            def loaderName = target.loader == 'neoforge' ? 'NeoForge' : target.loader.capitalize()
+            def artifact = "${mod_id}-${target.loader}-${target.version}-${mod_version}.jar"
+            commandLine windows ? ['cmd', '/c', '..\\gradlew.bat'] : ['../gradlew']
+            args '--no-daemon', "publish${action}", "-PartifactPath=../${path}/build/libs/${artifact}",
+                "-PgameVersions=${release.versions}", "-PloaderId=${target.loader}",
+                "-PpublishDisplayName=${mod_name} ${mod_version} (${release.name} ${loaderName})",
+                "-PpublishProjectVersion=${mod_version}-${release.name}-${target.loader}",
+                "-PpublishJavaVersion=${target.java}",
+                "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}",
+                "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
+            if (javaHome?.trim()) {
+                environment 'JAVA_HOME', javaHome
+                if (!windows) environment 'PATH', "${javaHome}/bin:${System.getenv('PATH')}"
+            }
+        }
+        publishAll[id].configure { dependsOn publishTask }
+    }
 }
+
 tasks.named('build') {
     dependsOn buildAll
-}
-
-tasks.register('publish_v1_20_1_fabric_modrinth', Exec) {
-    dependsOn 'build_v1_20_1_fabric'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_20_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_20_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_20_1_fabric_curseforge', Exec) {
-    dependsOn 'build_v1_20_1_fabric'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_20_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_20_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_20_1_fabric_everywhere', Exec) {
-    dependsOn 'build_v1_20_1_fabric'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_20_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_20_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_20_1_forge_modrinth', Exec) {
-    dependsOn 'build_v1_20_1_forge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_20_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-forge", "-PpublishJavaVersion=17", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_20_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-forge", "-PpublishJavaVersion=17", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_17_home').orElse(providers.environmentVariable('JAVA17_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_20_1_forge_curseforge', Exec) {
-    dependsOn 'build_v1_20_1_forge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_20_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-forge", "-PpublishJavaVersion=17", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_20_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-forge", "-PpublishJavaVersion=17", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_17_home').orElse(providers.environmentVariable('JAVA17_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_20_1_forge_everywhere', Exec) {
-    dependsOn 'build_v1_20_1_forge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_20_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-forge", "-PpublishJavaVersion=17", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_20_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.20.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.20,1.20.1,1.20.2,1.20.3,1.20.4,1.20.5,1.20.6", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (1.20.x Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-1.20.x-forge", "-PpublishJavaVersion=17", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_17_home').orElse(providers.environmentVariable('JAVA17_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_fabric_modrinth', Exec) {
-    dependsOn 'build_v1_21_1_fabric'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_21_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_21_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_fabric_curseforge', Exec) {
-    dependsOn 'build_v1_21_1_fabric'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_21_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_21_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_fabric_everywhere', Exec) {
-    dependsOn 'build_v1_21_1_fabric'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_21_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_21_1/fabric/build/libs/${providers.gradleProperty('mod_id').get()}-fabric-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=fabric", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Fabric)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-fabric", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_forge_modrinth', Exec) {
-    dependsOn 'build_v1_21_1_forge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_21_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-forge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_21_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-forge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_forge_curseforge', Exec) {
-    dependsOn 'build_v1_21_1_forge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_21_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-forge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_21_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-forge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_forge_everywhere', Exec) {
-    dependsOn 'build_v1_21_1_forge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_21_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-forge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_21_1/forge/build/libs/${providers.gradleProperty('mod_id').get()}-forge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=forge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials Forge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-forge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_neoforge_modrinth', Exec) {
-    dependsOn 'build_v1_21_1_neoforge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_21_1/neoforge/build/libs/${providers.gradleProperty('mod_id').get()}-neoforge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=neoforge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials NeoForge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-neoforge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToModrinth", "-PartifactPath=../versions/v1_21_1/neoforge/build/libs/${providers.gradleProperty('mod_id').get()}-neoforge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=neoforge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials NeoForge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-neoforge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_neoforge_curseforge', Exec) {
-    dependsOn 'build_v1_21_1_neoforge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_21_1/neoforge/build/libs/${providers.gradleProperty('mod_id').get()}-neoforge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=neoforge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials NeoForge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-neoforge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishToCurseforge", "-PartifactPath=../versions/v1_21_1/neoforge/build/libs/${providers.gradleProperty('mod_id').get()}-neoforge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=neoforge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials NeoForge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-neoforge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publish_v1_21_1_neoforge_everywhere', Exec) {
-    dependsOn 'build_v1_21_1_neoforge'
-    workingDir file('publish-provider')
-    if (System.getProperty('os.name').toLowerCase().contains('windows')) {
-        commandLine 'cmd', '/c', '..\\gradlew.bat', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_21_1/neoforge/build/libs/${providers.gradleProperty('mod_id').get()}-neoforge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=neoforge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials NeoForge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-neoforge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    } else {
-        commandLine '../gradlew', "--no-daemon", "publishEverywhere", "-PartifactPath=../versions/v1_21_1/neoforge/build/libs/${providers.gradleProperty('mod_id').get()}-neoforge-1.21.1-${providers.gradleProperty('mod_version').get()}.jar", "-PgameVersions=1.21,1.21.1", "-PloaderId=neoforge", "-PpublishDisplayName=${providers.gradleProperty('mod_name').get()} ${providers.gradleProperty('mod_version').get()} (tricky-trials NeoForge)", "-PpublishProjectVersion=${providers.gradleProperty('mod_version').get()}-tricky-trials-neoforge", "-PpublishJavaVersion=21", "-PpublishReleaseType=${providers.gradleProperty('publish_release_type').orElse('release').get()}", "-PpublishChangelog=${providers.gradleProperty('publish_changelog').orElse('').get()}"
-    }
-    def resolvedJavaHome = providers.gradleProperty('java_21_home').orElse(providers.environmentVariable('JAVA21_HOME')).orElse(providers.environmentVariable('JAVA_HOME')).orNull
-    if (resolvedJavaHome != null && !resolvedJavaHome.toString().trim().isEmpty()) {
-        environment 'JAVA_HOME', resolvedJavaHome
-        if (!System.getProperty('os.name').toLowerCase().contains('windows')) {
-            environment 'PATH', "${resolvedJavaHome}/bin:${System.getenv('PATH')}"
-        }
-    }
-}
-
-tasks.register('publishAllToModrinth') {
-    dependsOn 'publish_v1_20_1_fabric_modrinth', 'publish_v1_20_1_forge_modrinth', 'publish_v1_21_1_fabric_modrinth', 'publish_v1_21_1_forge_modrinth', 'publish_v1_21_1_neoforge_modrinth'
-}
-
-tasks.register('publishAllToCurseforge') {
-    dependsOn 'publish_v1_20_1_fabric_curseforge', 'publish_v1_20_1_forge_curseforge', 'publish_v1_21_1_fabric_curseforge', 'publish_v1_21_1_forge_curseforge', 'publish_v1_21_1_neoforge_curseforge'
-}
-
-tasks.register('publishAllEverywhere') {
-    dependsOn 'publish_v1_20_1_fabric_everywhere', 'publish_v1_20_1_forge_everywhere', 'publish_v1_21_1_fabric_everywhere', 'publish_v1_21_1_forge_everywhere', 'publish_v1_21_1_neoforge_everywhere'
 }
