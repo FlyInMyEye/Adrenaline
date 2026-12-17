@@ -1,6 +1,5 @@
 package net.fly.adrenaline.client;
 
-import com.mojang.datafixers.util.Either;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +14,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.GlobalCommon;
 import net.fly.adrenaline.config.AdrenalineConfig;
@@ -27,7 +27,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
@@ -40,11 +39,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 public final class WorldgenBenchmark {
 
@@ -175,12 +172,8 @@ public final class WorldgenBenchmark {
             WorldDataConfiguration.DEFAULT
         );
         try {
-            minecraft.createWorldOpenFlows().createFreshLevel(
-                "adrenaline_differences_" + UUID.randomUUID().toString().replace("-", ""),
-                settings,
-                new WorldOptions(report.seed(), true, false),
-                WorldPresets::createNormalWorldDimensions
-            );
+            String id = "adrenaline_differences_" + UUID.randomUUID().toString().replace("-", "");
+            ClientVersionAccess.createDebugWorld(minecraft, id, settings, report.seed());
             return true;
         } catch (Throwable throwable) {
             WorldgenBenchmarkHooks.clearPreparedHandler();
@@ -200,7 +193,7 @@ public final class WorldgenBenchmark {
         int baseX = baseX(report.seed());
         int baseZ = baseZ(report.seed());
         int diameter = comparisonDiameter(report.spawnZoneRadius());
-        generateRegion(minecraftServer, level, baseX, baseZ, diameter, ChunkStatus.FULL);
+        generateRegion(minecraftServer, level, baseX, baseZ, diameter, Phase.COMPARING_FULL);
         int centerX = (baseX + diameter / 2) * 16 + 8;
         int centerZ = (baseZ + diameter / 2) * 16 + 8;
         int centerY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ) + 1;
@@ -233,12 +226,7 @@ public final class WorldgenBenchmark {
             WorldDataConfiguration.DEFAULT
         );
         Screen previousScreen = minecraft.screen;
-        minecraft.createWorldOpenFlows().createFreshLevel(
-            levelId,
-            settings,
-            new WorldOptions(seed, true, false),
-            WorldPresets::createNormalWorldDimensions
-        );
+        ClientVersionAccess.createDebugWorld(minecraft, levelId, settings, seed);
         if (server != null) {
             minecraft.setScreen(previousScreen);
         } else if (running) {
@@ -258,10 +246,10 @@ public final class WorldgenBenchmark {
 
         COMPLETED_CHUNKS.set(0);
         status = new Status(Phase.COMPARING_NOISE, 0, chunks, null, null);
-        BlockSnapshot noiseSnapshot = capture(generateRegion(minecraftServer, level, baseX, baseZ, diameter, ChunkStatus.NOISE));
+        BlockSnapshot noiseSnapshot = capture(generateRegion(minecraftServer, level, baseX, baseZ, diameter, Phase.COMPARING_NOISE));
         COMPLETED_CHUNKS.set(0);
         status = new Status(Phase.COMPARING_FULL, 0, chunks, null, null);
-        BlockSnapshot fullSnapshot = capture(generateRegion(minecraftServer, level, baseX, baseZ, diameter, ChunkStatus.FULL));
+        BlockSnapshot fullSnapshot = capture(generateRegion(minecraftServer, level, baseX, baseZ, diameter, Phase.COMPARING_FULL));
         return new PassResult(totalNanos, generationNanos, noiseSnapshot, fullSnapshot);
     }
 
@@ -277,16 +265,14 @@ public final class WorldgenBenchmark {
         return 768 + Math.floorMod((int) worldSeed, 128);
     }
 
-    private static List<ChunkAccess> generateRegion(MinecraftServer minecraftServer, ServerLevel level, int baseX, int baseZ, int diameter, ChunkStatus chunkStatus) {
+    private static List<ChunkAccess> generateRegion(MinecraftServer minecraftServer, ServerLevel level, int baseX, int baseZ, int diameter, Phase phase) {
         ServerChunkCache chunkSource = level.getChunkSource();
-        List<CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>> futures = new ArrayList<>(diameter * diameter);
-        for (int x = 0; x < diameter; x++) {
-            for (int z = 0; z < diameter; z++) {
-                CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future = chunkSource.getChunkFuture(baseX + x, baseZ + z, chunkStatus, true);
-                future.whenComplete((value, throwable) -> COMPLETED_CHUNKS.incrementAndGet());
-                futures.add(future);
-            }
-        }
+        var chunkStatus = ClientVersionAccess.comparisonStatus(phase);
+        var futures = IntStream.range(0, diameter * diameter).mapToObj(index -> {
+            var future = chunkSource.getChunkFuture(baseX + index / diameter, baseZ + index % diameter, chunkStatus, true);
+            future.whenComplete((value, throwable) -> COMPLETED_CHUNKS.incrementAndGet());
+            return future;
+        }).toList();
 
         CompletableFuture<Void> all = CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
         minecraftServer.managedBlock(() -> all.isDone() || cancelled || !minecraftServer.isRunning());
@@ -295,8 +281,8 @@ public final class WorldgenBenchmark {
         }
         all.join();
         List<ChunkAccess> chunks = new ArrayList<>(futures.size());
-        for (CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future : futures) {
-            chunks.add(future.join().left().orElseThrow(() -> new IllegalStateException("Chunk generation failed")));
+        for (var future : futures) {
+            chunks.add(ClientVersionAccess.requireChunk(future.join()));
         }
         return chunks;
     }

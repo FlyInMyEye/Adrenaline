@@ -79,9 +79,9 @@ public final class AdaptiveWorldgenWorkers {
         }
     }
 
-    public static void endTick(MinecraftServer candidate) {
+    public static void endTick(MinecraftServer candidate, double averageTickMillis) {
         if (server == candidate) {
-            tickMillis = candidate.getAverageTickTime();
+            tickMillis = averageTickMillis;
             tickFinishedNanos = System.nanoTime();
             tickStartedNanos = 0L;
         }

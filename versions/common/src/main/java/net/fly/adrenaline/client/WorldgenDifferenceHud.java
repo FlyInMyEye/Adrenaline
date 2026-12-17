@@ -49,8 +49,9 @@ public final class WorldgenDifferenceHud {
             return hitResult.getBlockPos().immutable();
         }
 
-        Vec3 eye = minecraft.player.getEyePosition(minecraft.getFrameTime());
-        Vec3 direction = minecraft.player.getViewVector(minecraft.getFrameTime());
+        float partialTick = ClientVersionAccess.partialTick(minecraft);
+        Vec3 eye = minecraft.player.getEyePosition(partialTick);
+        Vec3 direction = minecraft.player.getViewVector(partialTick);
         double maxDistance = 6.0D;
         if (minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.BLOCK) {
             maxDistance = Math.min(maxDistance, eye.distanceTo(minecraft.hitResult.getLocation()) + 0.1D);

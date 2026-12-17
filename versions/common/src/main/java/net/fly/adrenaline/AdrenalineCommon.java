@@ -8,7 +8,6 @@ import net.fly.adrenaline.natives.AdrenalineNatives;
 
 public final class AdrenalineCommon {
     public static final String MOD_ID = "adrenaline";
-    public static final String TARGET_VERSION = "[1.20, 1.21)";
 
     private AdrenalineCommon() {
     }
@@ -18,6 +17,6 @@ public final class AdrenalineCommon {
         ModBlacklist.initialize();
         ModernFixCompat.registerOverrideOwners();
         AdrenalineNatives.initialize();
-        GlobalCommon.LOGGER.info("Adrenaline initialized for {}", TARGET_VERSION);
+        GlobalCommon.LOGGER.info("Adrenaline initialized for {} on {}", BuildConfig.MINECRAFT_VERSION, BuildConfig.LOADER);
     }
 }

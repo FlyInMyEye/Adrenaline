@@ -87,7 +87,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
     @Inject(method = "tickServer", at = @At("RETURN"))
     private void adrenaline$finishAdaptiveWorkerTick(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
         MinecraftServer server = (MinecraftServer) (Object) this;
-        AdaptiveWorldgenWorkers.endTick(server);
+        AdaptiveWorldgenWorkers.endTick(server, server.getAverageTickTime());
     }
 
     @Inject(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;tickServer(Ljava/util/function/BooleanSupplier;)V"))

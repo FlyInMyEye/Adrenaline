@@ -204,7 +204,8 @@ public abstract class MixinMinecraftServer implements DeferredSpawnSearch.Access
 
     @Inject(method = "tickServer", at = @At("RETURN"))
     private void adrenaline$finishAdaptiveWorkerTick(BooleanSupplier shouldKeepTicking, CallbackInfo ci) {
-        AdaptiveWorldgenWorkers.endTick((MinecraftServer) (Object) this);
+        MinecraftServer server = (MinecraftServer) (Object) this;
+        AdaptiveWorldgenWorkers.endTick(server, server.getAverageTickTimeNanos() / 1_000_000.0D);
     }
 
     @Inject(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;tickServer(Ljava/util/function/BooleanSupplier;)V"))
