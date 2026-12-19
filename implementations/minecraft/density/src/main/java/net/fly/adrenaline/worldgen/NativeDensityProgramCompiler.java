@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.natives.PerlinNativeSampler;
 import net.fly.adrenaline.natives.BlendedNativeSampler;
@@ -177,7 +179,16 @@ public final class NativeDensityProgramCompiler {
             if (this.slice && (function instanceof AdrenalineNoiseFunctionAccess || function instanceof AdrenalineBlendedNoiseAccess)) {
                 return this.emitInput(function);
             }
+            if (function instanceof AdrenalineNoiseFunctionAccess || function instanceof AdrenalineShiftNoiseAccess
+                || function instanceof AdrenalineShiftedNoiseAccess || function instanceof AdrenalineWeirdScaledNoiseAccess) {
+                if (OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_PERLIN)) {
+                    return !this.column && this.emitInput(function);
+                }
+            }
             if (function instanceof AdrenalineBlendedNoiseAccess blended) {
+                if (OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_BLENDED_NOISE)) {
+                    return !this.column && this.emitInput(function);
+                }
                 BlendedNativeSampler.Data data = blended.adrenaline$getNativeData();
                 if (!data.available()) {
                     this.rejection = "Blended noise data";
