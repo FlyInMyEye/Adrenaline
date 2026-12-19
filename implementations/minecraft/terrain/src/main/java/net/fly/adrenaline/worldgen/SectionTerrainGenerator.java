@@ -69,6 +69,7 @@ public final class SectionTerrainGenerator {
         MutableBlockPos position = new MutableBlockPos();
         int baseX = chunk.getPos().getMinBlockX();
         int baseZ = chunk.getPos().getMinBlockZ();
+        int[] orePositions = new int[128];
         long sampleStarted = noiseProfile == null ? 0L : System.nanoTime();
         noise.initializeForFirstCellX();
         try (SectionNoiseLattice lattice = new SectionNoiseLattice(((MixinNoiseChunkAccessor) noise).adrenaline$interpolators(), 4)) {
@@ -130,7 +131,7 @@ public final class SectionTerrainGenerator {
                                 noiseProfile.add(Substage.ORE_CACHE, oreNanos);
                             }
                             startedNanos = noiseProfile == null ? 0L : System.nanoTime();
-                            fillCell(buffer, noise, material, aquifer, defaultBlock, density, prepared,
+                            fillCell(buffer, noise, material, aquifer, defaultBlock, density, prepared, orePositions,
                                 cellX * 4, sectionY + half * 8, cellZ * 4, baseX, baseZ);
                             if (noiseProfile != null) {
                                 noiseProfile.add(Substage.BLOCK_STATE, System.nanoTime() - startedNanos);
@@ -189,9 +190,28 @@ public final class SectionTerrainGenerator {
     }
 
     private static void fillCell(SectionTerrainBuffer buffer, NoiseChunk noise, AdrenalineNoiseChunkMaterialAccess material,
-                                 AdrenalineNativeAquiferAccess nativeAquifer, BlockState defaultBlock, double[] density, boolean prepared,
+                                 AdrenalineNativeAquiferAccess nativeAquifer, BlockState defaultBlock, double[] density, boolean prepared, int[] orePositions,
                                  int localX, int baseY, int localZ, int chunkX, int chunkZ) {
         AdrenalineNoiseChunkCoordinateAccess coordinates = (AdrenalineNoiseChunkCoordinateAccess) noise;
+        if (prepared && defaultBlock != WATER && defaultBlock != LAVA) {
+            int count = buffer.fillCell(nativeAquifer.adrenaline$nativeMaterials(), material.adrenaline$veinToggleValues(),
+                localX, baseY, localZ, orePositions);
+            if (count >= 0) {
+                for (int i = 0; i < count; i++) {
+                    int entry = orePositions[i];
+                    int index = entry & 127;
+                    coordinates.adrenaline$advanceCellPosition(index, entry >> 8 & 255);
+                    if (entry < 0) continue;
+                    BlockState ore = material.adrenaline$calculateOre(noise, index);
+                    if (ore != null) {
+                        int y = baseY + 7 - (index >> 4);
+                        int offset = (y & 15) << 8 | (localZ + (index & 3)) << 4 | localX + (index >> 2 & 3);
+                        buffer.set(offset, buffer.id(ore), false);
+                    }
+                }
+                return;
+            }
+        }
         Aquifer aquifer = noise.aquifer();
         int defaultId = buffer.id(defaultBlock);
         int waterId = buffer.id(WATER);

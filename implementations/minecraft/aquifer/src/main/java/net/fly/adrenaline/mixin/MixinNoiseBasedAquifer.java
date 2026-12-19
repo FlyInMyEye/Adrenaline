@@ -285,6 +285,11 @@ public abstract class MixinNoiseBasedAquifer implements AdrenalineFastAquiferAcc
     }
 
     @Override
+    public byte[] adrenaline$nativeMaterials() {
+        return this.adrenaline$nativeMaterials;
+    }
+
+    @Override
     public byte adrenaline$nativeMaterialAt(int index) {
         return adrenaline$nativeMaterials[index];
     }

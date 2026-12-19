@@ -15,5 +15,7 @@ public interface AdrenalineNoiseChunkMaterialAccess {
 
     long adrenaline$consumeMaterialArrayFillNanos();
 
+    double[] adrenaline$veinToggleValues();
+
     BlockState adrenaline$calculateOre(DensityFunction.FunctionContext context, int index);
 }

@@ -203,6 +203,11 @@ public class MixinNoiseChunkOreVeinifier implements AdrenalineNoiseChunkMaterial
     }
 
     @Override
+    public double[] adrenaline$veinToggleValues() {
+        return this.adrenaline$veinToggleValues;
+    }
+
+    @Override
     public BlockState adrenaline$calculateOre(DensityFunction.FunctionContext context, int index) {
         if (this.adrenaline$oreVeinFiller == null) {
             return null;

@@ -107,6 +107,14 @@ public abstract class MixinNoiseChunkCells implements AdrenalineCellGridAccess, 
     }
 
     @Override
+    public void adrenaline$advanceCellPosition(int index, int steps) {
+        this.inCellX = index >> 2 & 3;
+        this.inCellY = 7 - (index >> 4);
+        this.inCellZ = index & 3;
+        this.interpolationCounter += steps;
+    }
+
+    @Override
     public void adrenaline$updateZCoordinate(int blockZ) {
         this.inCellZ = blockZ - this.cellStartBlockZ;
         this.interpolationCounter++;

@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import net.fly.adrenaline.mixin.MixinLevelChunkSectionAccessor;
+import net.fly.adrenaline.natives.NativeTerrainSampler;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -69,6 +70,10 @@ public final class SectionTerrainBuffer {
         this.palette.add(state);
         this.paletteIds.put(state, id);
         return id;
+    }
+
+    int fillCell(byte[] materials, double[] toggle, int x, int y, int z, int[] positions) {
+        return NativeTerrainSampler.fillCell(materials, toggle, x, y, z, ids, fluidUpdates, positions);
     }
 
     public void set(int index, int id, boolean fluidUpdate) {

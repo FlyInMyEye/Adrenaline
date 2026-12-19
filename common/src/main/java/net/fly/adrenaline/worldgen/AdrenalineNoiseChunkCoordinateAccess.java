@@ -7,4 +7,6 @@ public interface AdrenalineNoiseChunkCoordinateAccess {
     void adrenaline$updateXCoordinate(int blockX);
 
     void adrenaline$updateZCoordinate(int blockZ);
+
+    void adrenaline$advanceCellPosition(int index, int steps);
 }

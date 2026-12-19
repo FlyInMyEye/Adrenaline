@@ -85,7 +85,8 @@ public final class NativeRuntimeStats {
         AIR_BOUNDS("Air bounds"),
         AQUIFER_LOCATE("Aquifer locate"),
         AQUIFER_CLASSIFY("Aquifer classify"),
-        AQUIFER_CONTEXT("Aquifer context");
+        AQUIFER_CONTEXT("Aquifer context"),
+        TERRAIN("Section materials");
 
         private final String name;
         private final int sampleMask;

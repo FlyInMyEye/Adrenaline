@@ -88,6 +88,7 @@ public final class AdrenalineNatives {
         DENSITY("density evaluation", false),
         NOISE_GROUP("grouped noise sampling", true),
         AQUIFER("aquifer sampling", false),
+        TERRAIN("section materials", false),
         SURFACE("surface rules", false),
         CLIMATE("climate sampling", true),
         GEODE("geode filtering", true);

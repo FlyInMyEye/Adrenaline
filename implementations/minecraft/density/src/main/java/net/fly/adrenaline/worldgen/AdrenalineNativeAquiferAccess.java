@@ -8,5 +8,7 @@ public interface AdrenalineNativeAquiferAccess {
 
     int adrenaline$firstDryCell(int x, int z, int minCellY, int cellCountY);
 
+    byte[] adrenaline$nativeMaterials();
+
     byte adrenaline$nativeMaterialAt(int index);
 }
