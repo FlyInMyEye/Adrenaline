@@ -127,8 +127,7 @@ public final class NativeCellDensityEvaluator implements CellDensityEvaluator {
      */
     public boolean fillSlice(double[] values, DensityFunction.ContextProvider provider, int x, int y, int z, int step) {
         if (!ConfigRuntime.nativeDensityEvaluationEnabled() || values.length == 0 || values.length > 256
-            || !this.program.prepareSlice(provider, values.length)
-            || !NativeDensitySampler.evaluateSlice(this.program, x, y, z, step, values)) {
+            || !NativeSliceLattice.evaluateSlice(this.program, provider, values, x, y, z, step)) {
             return false;
         }
         provider.forIndex(values.length - 1);

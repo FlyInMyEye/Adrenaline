@@ -151,7 +151,7 @@ public abstract class MixinNoiseChunk implements AdrenalineNoiseChunkCoordinateA
     @Unique private double[] adrenaline$valueZ1;
     @Unique private double[] adrenaline$values;
     @Unique private PerlinSectionCache adrenaline$perlinSections;
-    @Unique private double[][] adrenaline$sliceLattices;
+    @Unique private NativeSliceLattice adrenaline$sliceLattices;
     @Unique private int adrenaline$perlinSectionBaseCellX = Integer.MIN_VALUE;
     @Unique
     private final Function<DensityFunction, DensityFunction> adrenaline$wrapNewFunction = this::adrenaline$wrapNew;
@@ -244,7 +244,8 @@ public abstract class MixinNoiseChunk implements AdrenalineNoiseChunkCoordinateA
         AdrenalineMixinNoiseInterpolatorView[] interpolatorArray = this.adrenaline$interpolatorArray();
         CellDensityEvaluator[] sliceEvaluators = this.adrenaline$sliceDensityEvaluators(interpolatorArray);
         boolean nativePerlin = AdrenalineConfig.nativePerlinBatchingEnabled();
-        boolean nativeSection = nativePerlin || AdrenalineConfig.nativeBlendedNoiseEnabled();
+        boolean nativeBlended = AdrenalineConfig.nativeBlendedNoiseEnabled();
+        boolean nativeSection = nativePerlin || nativeBlended;
         if (nativeSection && this.adrenaline$perlinSectionBaseCellX == Integer.MIN_VALUE) {
             this.adrenaline$perlinSectionBaseCellX = cellX;
             this.adrenaline$perlinSections = new PerlinSectionCache(
@@ -258,17 +259,14 @@ public abstract class MixinNoiseChunk implements AdrenalineNoiseChunkCoordinateA
                 this.cellCountXZ + 1
             );
         }
-        boolean nativeLattice = nativePerlin && AdrenalineConfig.nativeBlendedNoiseEnabled() && AdrenalineConfig.nativeDensityEvaluationEnabled();
+        boolean nativeLattice = nativeSection && AdrenalineConfig.nativeDensityEvaluationEnabled();
         if (nativeLattice && this.adrenaline$sliceLattices == null) {
-            this.adrenaline$sliceLattices = new double[interpolatorArray.length][];
-            for (int i = 0; i < sliceEvaluators.length; i++) {
-                if (sliceEvaluators[i] instanceof NativeCellDensityEvaluator evaluator) {
-                    this.adrenaline$sliceLattices[i] = NativeSliceLattice.evaluate(evaluator.program(), (NoiseChunk) (Object) this,
-                        this.adrenaline$perlinSections, this.cellStartBlockX, this.cellNoiseMinY * this.cellHeight, this.firstCellZ * this.cellWidth,
-                        this.cellCountXZ + 1, this.cellCountY + 1, this.cellWidth, this.cellHeight);
-                }
-            }
+            this.adrenaline$sliceLattices = NativeSliceLattice.evaluate(sliceEvaluators, (NoiseChunk) (Object) this,
+                this.adrenaline$perlinSections, this.adrenaline$perlinSectionBaseCellX * this.cellWidth,
+                this.cellNoiseMinY * this.cellHeight, this.firstCellZ * this.cellWidth,
+                this.cellCountXZ + 1, this.cellCountY + 1, this.cellWidth, this.cellHeight);
         }
+        double[][] lattices = nativeLattice ? this.adrenaline$sliceLattices.current(nativePerlin, nativeBlended) : null;
         int perlinXIndex = cellX - this.adrenaline$perlinSectionBaseCellX;
         for (int cellZ = 0; cellZ < this.cellCountXZ + 1; cellZ++) {
             int currentCellZ = this.firstCellZ + cellZ;
@@ -278,8 +276,8 @@ public abstract class MixinNoiseChunk implements AdrenalineNoiseChunkCoordinateA
             for (int i = 0; i < interpolatorArray.length; i++) {
                 AdrenalineMixinNoiseInterpolatorView interpolator = interpolatorArray[i];
                 double[] slice = (useFirstSlice ? interpolator.adrenaline$getSlice0() : interpolator.adrenaline$getSlice1())[cellZ];
-                if (nativeLattice && perlinXIndex >= 0 && perlinXIndex <= this.cellCountXZ && this.adrenaline$sliceLattices[i] != null) {
-                    double[] lattice = this.adrenaline$sliceLattices[i];
+                if (lattices != null && perlinXIndex >= 0 && perlinXIndex <= this.cellCountXZ && lattices[i] != null) {
+                    double[] lattice = lattices[i];
                     System.arraycopy(lattice, (perlinXIndex * (this.cellCountXZ + 1) + cellZ) * slice.length, slice, 0, slice.length);
                     this.sliceFillingContextProvider.forIndex(slice.length - 1);
                     continue;

@@ -21,7 +21,7 @@ public final class NativeDensityProgramCompiler {
     private static final int MAX_DEPTH = 128;
     private static final int MAX_OPERATORS = 8192;
     private static final int MAX_STACK = 64;
-    private static final int MAX_INPUTS = 128;
+    static final int MAX_INPUTS = 128;
     private static final int MAX_COLUMN_CACHES = 1024;
     private static final int PROGRAM_CAPACITY = 256 * 1024;
     private static final Class<?> MARKER = DensityFunctions.cacheOnce(DensityFunctions.zero()).getClass();

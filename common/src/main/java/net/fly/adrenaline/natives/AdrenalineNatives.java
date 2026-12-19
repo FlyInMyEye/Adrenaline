@@ -86,6 +86,7 @@ public final class AdrenalineNatives {
         PERLIN("Perlin sampling", true),
         BLENDED_NOISE("blended noise sampling", true),
         DENSITY("density evaluation", false),
+        NOISE_GROUP("grouped noise sampling", true),
         AQUIFER("aquifer sampling", false),
         SURFACE("surface rules", false),
         CLIMATE("climate sampling", true),

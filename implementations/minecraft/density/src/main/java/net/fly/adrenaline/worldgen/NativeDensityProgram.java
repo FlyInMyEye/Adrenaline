@@ -2,10 +2,10 @@ package net.fly.adrenaline.worldgen;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.IdentityHashMap;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.DensityFunctions;
-import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
 public final class NativeDensityProgram {
@@ -58,6 +58,7 @@ public final class NativeDensityProgram {
     private ByteBuffer inputValues;
     private double[] sliceInput;
     private double[] cellInput;
+    private boolean[] columnGroup;
     private final int columnCacheCount;
 
     NativeDensityProgram(DensityFunction root, ByteBuffer bytecode, Object[] keepAlive, InterpolatorBinding[] interpolators,
@@ -207,12 +208,17 @@ public final class NativeDensityProgram {
             y + grid.adrenaline$getCellHeight() - 1, z + width - 1);
     }
 
-    public boolean prepareSlice(DensityFunction.ContextProvider provider, int count) {
+    boolean hasColumnGroup() {
+        return this.columnGroup != null;
+    }
+
+    boolean prepareSlice(DensityFunction.ContextProvider provider, int count, NativeSliceLattice.Workspace workspace) {
         DensityFunction.FunctionContext first = provider.forIndex(0);
         if (this.interpolators.length != 0 || this.emptyBlender && first.getBlender() != Blender.empty()) {
             return false;
         }
         int x = first.blockX();
+        int y = first.blockY();
         int z = first.blockZ();
         if (this.inputs.length > 0) {
             int bytes = Math.multiplyExact(Math.multiplyExact(this.inputs.length, count), Double.BYTES);
@@ -229,13 +235,11 @@ public final class NativeDensityProgram {
                         this.inputValues.putDouble(offset + j * Double.BYTES, value);
                     }
                 } else if (input.source instanceof AdrenalineNoiseFunctionAccess || input.source instanceof AdrenalineBlendedNoiseAccess) {
-                    if (this.sliceInput == null || this.sliceInput.length != count) {
-                        this.sliceInput = new double[count];
+                    if (workspace != null && this.columnGroup[i]) {
+                        if (workspace.groupColumn(input.source, i, x, y, z)) continue;
+                        this.columnGroup[i] = false;
                     }
-                    input.source.fillArray(this.sliceInput, provider);
-                    for (int j = 0; j < count; j++) {
-                        this.inputValues.putDouble(offset + j * Double.BYTES, this.sliceInput[j]);
-                    }
+                    this.fillColumnInput(provider, count, i);
                 } else {
                     for (int j = 0; j < count; j++) {
                         this.inputValues.putDouble(offset + j * Double.BYTES, input.source.compute(provider.forIndex(j)));
@@ -246,18 +250,44 @@ public final class NativeDensityProgram {
         return true;
     }
 
-    public boolean prepareLattice(NoiseChunk owner, PerlinSectionCache sections, int x, int z, int width, int height, int step,
-                                  ByteBuffer target, double[] scratch) {
-        if (this.interpolators.length != 0 || this.emptyBlender && owner.getBlender() != Blender.empty()) {
-            return false;
+    private void fillColumnInput(DensityFunction.ContextProvider provider, int count, int slot) {
+        if (this.sliceInput == null || this.sliceInput.length != count) this.sliceInput = new double[count];
+        this.inputs[slot].source.fillArray(this.sliceInput, provider);
+        for (int j = 0; j < count; j++) this.inputValues.putDouble((slot * count + j) * Double.BYTES, this.sliceInput[j]);
+    }
+
+    void restoreColumnInputs(DensityFunction.ContextProvider provider, int count) {
+        for (int i = 0; i < this.inputs.length; i++) {
+            if (this.columnGroup[i]) this.fillColumnInput(provider, count, i);
         }
+        this.columnGroup = null;
+    }
+
+    void collectLatticeInputs(IdentityHashMap<DensityFunction, Boolean> shared) {
         for (InputBinding input : this.inputs) {
-            if (!(input.source instanceof AdrenalineNoiseFunctionAccess) && !(input.source instanceof AdrenalineBlendedNoiseAccess && input.source instanceof BlendedNoise)
-                && !(input.source instanceof AdrenalineCachedDensityAccess && input.owner == owner
-                    && input.source instanceof DensityFunctions.MarkerOrMarked marker && marker.type() == FLAT_CACHE)) {
-                return false;
+            if (input.source instanceof AdrenalineNoiseFunctionAccess || input.source instanceof AdrenalineBlendedNoiseAccess) {
+                shared.put(input.source, shared.containsKey(input.source));
             }
         }
+    }
+
+    boolean prepareLattice(NativeSliceLattice lattice, NativeSliceLattice.Workspace workspace, NoiseChunk owner, PerlinSectionCache sections,
+                           int x, int y, int z, int width, int height, int step) {
+        this.columnGroup = null;
+        if (this.interpolators.length != 0 || this.emptyBlender && owner.getBlender() != Blender.empty()) return false;
+        for (InputBinding input : this.inputs) {
+            if (lattice.accepts(input.source) || input.source instanceof AdrenalineCachedDensityAccess && input.owner == owner
+                && input.source instanceof DensityFunctions.MarkerOrMarked marker && marker.type() == FLAT_CACHE) continue;
+            for (int i = 0; i < this.inputs.length; i++) {
+                DensityFunction source = this.inputs[i].source;
+                if (lattice.accepts(source) && Boolean.FALSE.equals(workspace.shared.get(source))) {
+                    if (this.columnGroup == null) this.columnGroup = new boolean[this.inputs.length];
+                    this.columnGroup[i] = true;
+                }
+            }
+            return false;
+        }
+        ByteBuffer target = workspace.inputs;
         int count = width * width * height;
         for (int i = 0; i < this.inputs.length; i++) {
             InputBinding input = this.inputs[i];
@@ -275,16 +305,8 @@ public final class NativeDensityProgram {
                         }
                     }
                 }
-            } else {
-                boolean filled = input.source instanceof AdrenalineNoiseFunctionAccess noise
-                    ? sections.fillGrid(input.source, noise.adrenaline$getNoise(), noise.adrenaline$getXzScale(), noise.adrenaline$getYScale(), scratch)
-                    : sections.fillGrid((BlendedNoise) input.source, scratch);
-                if (!filled) {
-                    return false;
-                }
-                for (int j = 0; j < count; j++) {
-                    target.putDouble(offset + j * Double.BYTES, scratch[j]);
-                }
+            } else if (!workspace.sample(input.source, sections, i, count, x, y, z)) {
+                return false;
             }
         }
         return true;

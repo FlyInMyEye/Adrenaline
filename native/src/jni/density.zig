@@ -8,6 +8,7 @@ const backend_abi = @import("../backend/abi.zig");
 const backend_options = @import("../backend/options.zig");
 const core_limits = @import("../core/limits.zig");
 const density_air_column = @import("../density/air_column.zig");
+const lattice = @import("../density/lattice.zig");
 const density_height = @import("../density/height.zig");
 const density_program = @import("../density/program.zig");
 
@@ -114,6 +115,15 @@ pub fn native_density_sampler_evaluate_slice0(env: ?*c.JNIEnv, _: c.jclass, prog
 }
 
 pub fn native_density_sampler_evaluate_lattice0(env: ?*c.JNIEnv, _: c.jclass, program_buffer: c.jobject, program_length: c.jint, input_buffer: c.jobject, input_count: c.jint, x: c.jint, y: c.jint, z: c.jint, step_xz: c.jint, step_y: c.jint, width: c.jint, height: c.jint, output: c.jdoubleArray) callconv(.c) c.jboolean {
+    return evaluate_lattice(env, program_buffer, program_length, input_buffer, input_count, x, y, z, step_xz, step_y, width, height, output, null, 0);
+}
+
+pub fn native_density_sampler_evaluate_grouped_lattice0(env: ?*c.JNIEnv, _: c.jclass, program_buffer: c.jobject, program_length: c.jint, input_buffer: c.jobject, input_count: c.jint, x: c.jint, y: c.jint, z: c.jint, step_xz: c.jint, step_y: c.jint, width: c.jint, height: c.jint, output: c.jdoubleArray, plan_buffer: c.jobject, plan_length: c.jint) callconv(.c) c.jboolean {
+    if (plan_buffer == null or plan_length <= 0 or input_count <= 0 or plan_length > 128 * 66) return c.JNI_FALSE;
+    return evaluate_lattice(env, program_buffer, program_length, input_buffer, input_count, x, y, z, step_xz, step_y, width, height, output, plan_buffer, plan_length);
+}
+
+fn evaluate_lattice(env: ?*c.JNIEnv, program_buffer: c.jobject, program_length: c.jint, input_buffer: c.jobject, input_count: c.jint, x: c.jint, y: c.jint, z: c.jint, step_xz: c.jint, step_y: c.jint, width: c.jint, height: c.jint, output: c.jdoubleArray, plan_buffer: c.jobject, plan_length: c.jint) c.jboolean {
     if (program_buffer == null or output == null or program_length <= 0 or program_length > core_limits.max_density_program_size or input_count < 0 or input_count > 128 or width <= 0 or width > 16 or height <= 0 or height > 256 or step_xz <= 0 or step_y <= 0) return c.JNI_FALSE;
     const count = @as(i64, width) * width * height;
     if (count > lattice_value_limit) return c.JNI_FALSE;
@@ -136,7 +146,13 @@ pub fn native_density_sampler_evaluate_lattice0(env: ?*c.JNIEnv, _: c.jclass, pr
         const n = @as(usize, @intCast(input_count)) * @as(usize, @intCast(count));
         if (input_buffer == null or get_capacity(env, input_buffer) < @as(i64, @intCast(n * @sizeOf(f64)))) return c.JNI_FALSE;
         const address = get_address(env, input_buffer) orelse return c.JNI_FALSE;
-        const values: [*]const f64 = @ptrCast(@alignCast(address));
+        if (@intFromPtr(address) % @alignOf(f64) != 0) return c.JNI_FALSE;
+        const values: [*]f64 = @ptrCast(@alignCast(address));
+        if (plan_length > 0) {
+            if (get_capacity(env, plan_buffer) < plan_length) return c.JNI_FALSE;
+            const plan: [*]const u8 = @ptrCast(get_address(env, plan_buffer) orelse return c.JNI_FALSE);
+            if (!lattice.sampleInputs(plan[0..@intCast(plan_length)], values[0..n], x, y, z, @intCast(width), @intCast(height), step_xz, step_y)) return c.JNI_FALSE;
+        }
         inputs = values[0..n];
     }
     const values = density_output[0..@intCast(count)];
@@ -196,6 +212,7 @@ pub fn native_density_sampler_first_air_cell0(
 
 pub fn register() void {
     @export(&native_density_sampler_first_air_cell0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_firstAirCell0" });
+    @export(&native_density_sampler_evaluate_grouped_lattice0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_evaluateGroupedLattice0" });
     @export(&native_density_sampler_evaluate_lattice0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_evaluateLattice0" });
     @export(&native_density_sampler_evaluate_slice0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_evaluateSlice0" });
     @export(&native_density_sampler_evaluate0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_evaluate0" });
