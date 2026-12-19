@@ -3,6 +3,7 @@ package net.fly.adrenaline.worldgen;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.IdentityHashMap;
+import net.fly.adrenaline.natives.NativeBeardifier;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -57,7 +58,6 @@ public final class NativeDensityProgram {
     private final boolean emptyBlender;
     private ByteBuffer inputValues;
     private double[] sliceInput;
-    private double[] cellInput;
     private boolean[] columnGroup;
     private final int columnCacheCount;
 
@@ -146,27 +146,6 @@ public final class NativeDensityProgram {
             if (!(provider instanceof AdrenalineCellGridAccess grid)) {
                 return Preparation.FAILED;
             }
-            double[] sampled = null;
-            if (checkDryAir && this.inputs.length == 1 && !(this.inputs[0].source instanceof AdrenalineCachedDensityAccess)) {
-                if (this.cellInput == null || this.cellInput.length != count) {
-                    this.cellInput = new double[count];
-                }
-                sampled = this.cellInput;
-                DensityFunction source = this.inputs[0].source;
-                if (zeroBeardifier(source, grid)) {
-                    provider.forIndex(count - 1);
-                    return Preparation.DRY_AIR;
-                }
-                boolean dryAir = true;
-                for (int j = 0; j < count; j++) {
-                    double value = source.compute(provider.forIndex(j));
-                    sampled[j] = value;
-                    dryAir &= value <= CellDensityBounds.INPUT_LIMIT && Double.isFinite(value);
-                }
-                if (dryAir) {
-                    return Preparation.DRY_AIR;
-                }
-            }
             int bytes = Math.multiplyExact(Math.multiplyExact(this.inputs.length, count), Double.BYTES);
             if (this.inputValues == null || this.inputValues.capacity() != bytes) {
                 this.inputValues = ByteBuffer.allocateDirect(bytes).order(ByteOrder.LITTLE_ENDIAN);
@@ -178,24 +157,40 @@ public final class NativeDensityProgram {
                     if (provider != input.owner || !cache.adrenaline$writeNativeInput(this.inputValues, offset, input.owner, grid, count)) {
                         return Preparation.FAILED;
                     }
-                } else if (sampled != null) {
-                    for (int j = 0; j < count; j++) {
-                        this.inputValues.putDouble(j * Double.BYTES, sampled[j]);
-                    }
-                } else if (zeroBeardifier(input.source, grid)) {
+                    continue;
+                }
+                boolean dryAir = checkDryAir && this.inputs.length == 1;
+                if (zeroBeardifier(input.source, grid)) {
+                    provider.forIndex(count - 1);
+                    if (dryAir) return Preparation.DRY_AIR;
                     for (int j = 0; j < count; j++) {
                         this.inputValues.putDouble(offset + j * Double.BYTES, 0.0D);
                     }
+                    continue;
+                }
+                NativeBeardifier beardifier = input.source instanceof AdrenalineCompiledBeardifierAccess access
+                    && count == 128 && grid.adrenaline$getCellWidth() == 4 && grid.adrenaline$getCellHeight() == 8
+                    ? access.adrenaline$nativeBeardifier() : null;
+                if (beardifier != null && beardifier.fill(grid, this.inputValues, offset)) {
                     provider.forIndex(count - 1);
                 } else {
                     for (int j = 0; j < count; j++) {
                         this.inputValues.putDouble(offset + j * Double.BYTES, input.source.compute(provider.forIndex(j)));
                     }
                 }
+                if (dryAir && this.dryAirInput(count)) return Preparation.DRY_AIR;
             }
         }
         this.prepare();
         return Preparation.READY;
+    }
+
+    private boolean dryAirInput(int count) {
+        for (int j = 0; j < count; j++) {
+            double value = this.inputValues.getDouble(j * Double.BYTES);
+            if (value > CellDensityBounds.INPUT_LIMIT || !Double.isFinite(value)) return false;
+        }
+        return true;
     }
 
     private static boolean zeroBeardifier(DensityFunction source, AdrenalineCellGridAccess grid) {

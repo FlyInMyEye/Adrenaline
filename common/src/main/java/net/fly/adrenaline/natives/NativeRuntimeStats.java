@@ -54,7 +54,7 @@ public final class NativeRuntimeStats {
         if (!BuildConfig.DEBUG) {
             return "Native runtime stats are only available in debug builds.";
         }
-        StringBuilder result = new StringBuilder("Native stages (lattice exact, others 1/256 sampled): ");
+        StringBuilder result = new StringBuilder("Native stages (lattice and structure density exact, others 1/256 sampled): ");
         boolean hasSamples = false;
         for (Stage stage : STAGES) {
             long samples = stage.samples.sum();
@@ -86,7 +86,8 @@ public final class NativeRuntimeStats {
         AQUIFER_LOCATE("Aquifer locate"),
         AQUIFER_CLASSIFY("Aquifer classify"),
         AQUIFER_CONTEXT("Aquifer context"),
-        TERRAIN("Section materials");
+        TERRAIN("Section materials"),
+        BEARDIFIER("Structure density", 0);
 
         private final String name;
         private final int sampleMask;

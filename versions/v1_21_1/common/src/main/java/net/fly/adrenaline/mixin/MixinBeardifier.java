@@ -2,10 +2,12 @@ package net.fly.adrenaline.mixin;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
+import java.nio.ByteBuffer;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.AdrenalineConfig;
+import net.fly.adrenaline.natives.NativeBeardifier;
 import net.fly.adrenaline.worldgen.AdrenalineCompiledBeardifierAccess;
 import net.fly.adrenaline.worldgen.AdrenalineEmptyBeardifierAccess;
 import net.minecraft.world.level.levelgen.Beardifier;
@@ -13,6 +15,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Beardifier.class)
 public abstract class MixinBeardifier implements AdrenalineCompiledBeardifierAccess, AdrenalineEmptyBeardifierAccess {
 
+    @Shadow @Final private static float[] BEARD_KERNEL;
     @Shadow private ObjectListIterator<?> pieceIterator;
     @Shadow private ObjectListIterator<JigsawJunction> junctionIterator;
     @Shadow private static double getBuryContribution(double x, double y, double z) { return 0.0D; }
@@ -56,6 +60,23 @@ public abstract class MixinBeardifier implements AdrenalineCompiledBeardifierAcc
             return 0.0D;
         }
         return adrenaline$beardContributions[kernelZ * 24 * 24 + kernelX * 24 + kernelY];
+    }
+
+    @Unique private static final ByteBuffer adrenaline$nativeKernel = NativeBeardifier.kernel(BEARD_KERNEL);
+    @Unique private NativeBeardifier adrenaline$nativeBeardifier;
+    @Unique private boolean adrenaline$nativeInitialized;
+
+    @Override
+    public NativeBeardifier adrenaline$nativeBeardifier() {
+        if (((Object) this).getClass() != Beardifier.class || !AdrenalineConfig.beardifierOptimizationsEnabled()
+            || SurfacePipelineCompatibility.hasForeignHooks(Beardifier.class)) return null;
+        if (!this.adrenaline$nativeInitialized) {
+            this.adrenaline$initCaches();
+            this.adrenaline$nativeBeardifier = NativeBeardifier.create(this.adrenaline$pieces, this.adrenaline$junctions,
+                TerrainAdjustment.ENCAPSULATE, adrenaline$nativeKernel);
+            this.adrenaline$nativeInitialized = true;
+        }
+        return this.adrenaline$nativeBeardifier;
     }
 
     @Unique
