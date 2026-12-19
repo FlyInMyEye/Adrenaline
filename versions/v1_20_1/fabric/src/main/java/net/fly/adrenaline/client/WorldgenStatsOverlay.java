@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fly.adrenaline.natives.NativeHardwareInfo;
 import net.fly.adrenaline.natives.NativeRuntimeStats;
+import net.fly.adrenaline.util.NativeGroupCommands;
 import net.fly.adrenaline.util.WorldgenStageStats;
 import net.fly.adrenaline.util.WorldgenStageStats.StageTiming;
 import net.minecraft.client.Minecraft;
@@ -35,6 +36,8 @@ public final class WorldgenStatsOverlay {
                     .executes(context -> setEnabled(context.getSource(), !WorldgenStageStats.isHudVisible()))
                     .then(ClientCommandManager.literal("on").executes(context -> setEnabled(context.getSource(), true)))
                     .then(ClientCommandManager.literal("off").executes(context -> setEnabled(context.getSource(), false))))
+                .then(NativeGroupCommands.<FabricClientCommandSource>groups(source -> source::sendFeedback)
+                    .requires(source -> Minecraft.getInstance().getSingleplayerServer() != null))
                 .then(ClientCommandManager.literal("natives")
                     .then(ClientCommandManager.literal("stats").executes(context -> sendNativeStats(context.getSource())))
                     .then(ClientCommandManager.literal("hardware").executes(context -> sendNativeHardware(context.getSource()))))

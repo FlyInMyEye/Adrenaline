@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
+import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 import net.fly.adrenaline.worldgen.AdrenalineMulOrAddAccess;
 import net.fly.adrenaline.worldgen.DensityFunctionOperation;
 import net.fly.adrenaline.worldgen.AdrenalineNormalNoiseNativeAccess;
@@ -87,7 +88,7 @@ public final class NativeClimateSampler {
             } finally {
                 NativeRuntimeStats.end(NativeRuntimeStats.Stage.CLIMATE, started);
             }
-            if (!sampled) {
+            if (!NativeRuntimeStats.record(Feature.CLIMATE, sampled)) {
                 return 0;
             }
             for (int i = 0; i < this.channels.length; i++) {
@@ -96,7 +97,7 @@ public final class NativeClimateSampler {
             }
             return this.mask;
         } catch (LinkageError | RuntimeException exception) {
-            AdrenalineNatives.disable(AdrenalineNatives.Feature.CLIMATE, exception);
+            AdrenalineNatives.disable(Feature.CLIMATE, exception);
             return 0;
         } finally {
             Reference.reachabilityFence(this.noiseData);

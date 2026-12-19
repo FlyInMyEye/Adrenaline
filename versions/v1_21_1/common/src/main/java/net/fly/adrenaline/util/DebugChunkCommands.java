@@ -59,6 +59,7 @@ public final class DebugChunkCommands {
             .then(Commands.literal("stats")
                 .then(Commands.literal("on").executes(context -> setStats(context.getSource(), true)))
                 .then(Commands.literal("off").executes(context -> setStats(context.getSource(), false))))
+            .then(NativeGroupCommands.groups())
             .then(Commands.literal("natives")
                 .then(Commands.literal("stats").executes(context -> {
                     context.getSource().sendSuccess(() -> Component.literal(NativeRuntimeStats.summary()), false);

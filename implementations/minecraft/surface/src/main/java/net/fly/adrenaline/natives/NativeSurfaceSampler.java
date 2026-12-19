@@ -23,9 +23,11 @@ public final class NativeSurfaceSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.SURFACE);
         try {
-            return columnValues6(program.address(), program.length(), outputAddress, cacheAddress, count, x, z,
+            int result = columnValues6(program.address(), program.length(), outputAddress, cacheAddress, count, x, z,
                 y, above, below, water, depth, minimum, secondary, biome, available, steep, temperature,
                 temperatureX, temperatureY, temperatureZ);
+            NativeRuntimeStats.record(Feature.SURFACE, result >= 0);
+            return result;
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.SURFACE, exception);
             return -1;

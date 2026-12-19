@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.util.NoiseProfile.Substage;
+import net.fly.adrenaline.natives.NativeGroupStats;
 import net.fly.adrenaline.natives.NativeRuntimeStats.StageTimer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -22,6 +23,8 @@ import net.minecraft.world.level.chunk.ChunkStatus;
 public final class WorldgenStageStats {
 
     private static final List<ChunkStatus> STATUSES = ChunkStatus.getStatusList();
+    public static final List<NativeGroupStats> NATIVE_GROUPS = STATUSES.stream()
+        .map(status -> new NativeGroupStats(status.toString())).toList();
     private static final AtomicLongArray AVERAGE_NANOS = new AtomicLongArray(STATUSES.size());
     private static final AtomicLongArray NATIVE_AVERAGE_NANOS = new AtomicLongArray(STATUSES.size());
     private static final Substage[] NOISE_SUBSTAGES = Substage.values();
@@ -60,6 +63,7 @@ public final class WorldgenStageStats {
         }
         EPOCH.incrementAndGet();
         for (int i = 0; i < STATUSES.size(); i++) {
+            NATIVE_GROUPS.get(i).reset();
             AVERAGE_NANOS.set(i, 0L);
             NATIVE_AVERAGE_NANOS.set(i, 0L);
         }
@@ -177,7 +181,7 @@ public final class WorldgenStageStats {
             }
             now = System.nanoTime();
         }
-        return new StageProfile(now, epoch, new StageTimer());
+        return new StageProfile(now, epoch, new StageTimer(NATIVE_GROUPS.get(status.getIndex())));
     }
 
     public static NoiseProfile beginNoiseProfile() {
@@ -270,9 +274,7 @@ public final class WorldgenStageStats {
                 continue;
             }
             int index = status.getIndex();
-            String name = status.toString();
-            int separator = name.indexOf(':');
-            timings.add(new StageTiming(name.substring(separator + 1).toUpperCase(Locale.ROOT), AVERAGE_NANOS.get(index), NATIVE_AVERAGE_NANOS.get(index)));
+            timings.add(new StageTiming(NATIVE_GROUPS.get(index).name(), AVERAGE_NANOS.get(index), NATIVE_AVERAGE_NANOS.get(index)));
         }
         Collections.reverse(timings);
         StageTiming scheduling = timings.remove(timings.size() - 1);

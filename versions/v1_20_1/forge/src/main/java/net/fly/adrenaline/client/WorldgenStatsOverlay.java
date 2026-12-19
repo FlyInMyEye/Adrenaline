@@ -6,6 +6,7 @@ import java.util.List;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.natives.NativeHardwareInfo;
 import net.fly.adrenaline.natives.NativeRuntimeStats;
+import net.fly.adrenaline.util.NativeGroupCommands;
 import net.fly.adrenaline.util.WorldgenStageStats;
 import net.fly.adrenaline.util.WorldgenStageStats.StageTiming;
 import net.minecraft.client.Minecraft;
@@ -39,6 +40,8 @@ public final class WorldgenStatsOverlay {
                     .executes(context -> setEnabled(context.getSource(), !WorldgenStageStats.isHudVisible()))
                     .then(Commands.literal("on").executes(context -> setEnabled(context.getSource(), true)))
                     .then(Commands.literal("off").executes(context -> setEnabled(context.getSource(), false))))
+                .then(NativeGroupCommands.groups()
+                    .requires(source -> Minecraft.getInstance().getSingleplayerServer() != null))
                 .then(Commands.literal("natives")
                     .then(Commands.literal("stats").executes(context -> sendNativeStats(context.getSource())))
                     .then(Commands.literal("hardware").executes(context -> sendNativeHardware(context.getSource()))))

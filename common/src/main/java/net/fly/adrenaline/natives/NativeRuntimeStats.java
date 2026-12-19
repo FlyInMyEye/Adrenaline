@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Supplier;
 import net.fly.adrenaline.BuildConfig;
+import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 
 public final class NativeRuntimeStats {
 
@@ -13,6 +14,20 @@ public final class NativeRuntimeStats {
     private static final ThreadLocal<WorkerSamples> WORKER_SAMPLES = ThreadLocal.withInitial(WorkerSamples::new);
 
     private NativeRuntimeStats() {
+    }
+
+    public static boolean record(Feature feature, boolean success) {
+        if (BuildConfig.DEBUG && success) {
+            StageTimer timer = WORKER_SAMPLES.get().timer;
+            if (timer != null) timer.groups.record(feature);
+        }
+        return success;
+    }
+
+    public static void recordNoiseGroup(boolean perlin, boolean blended) {
+        if (!BuildConfig.DEBUG) return;
+        StageTimer timer = WORKER_SAMPLES.get().timer;
+        if (timer != null) timer.groups.recordNoiseGroup(perlin, blended);
     }
 
     public static long begin(Stage stage) {
@@ -107,6 +122,11 @@ public final class NativeRuntimeStats {
 
     public static final class StageTimer {
         private final AtomicLong sampledNanos = new AtomicLong();
+        private final NativeGroupStats groups;
+
+        public StageTimer(NativeGroupStats groups) {
+            this.groups = groups;
+        }
 
         public <T> T run(Supplier<T> task) {
             WorkerSamples worker = WORKER_SAMPLES.get();

@@ -6,6 +6,7 @@ import net.fly.adrenaline.scheduler.ChunkJob;
 import net.fly.adrenaline.scheduler.ChunkJobScheduler;
 import net.fly.adrenaline.natives.NativeHardwareInfo;
 import net.fly.adrenaline.natives.NativeRuntimeStats;
+import net.fly.adrenaline.util.NativeGroupCommands;
 import net.fly.adrenaline.util.WorldgenStageStats;
 import net.fly.adrenaline.util.DebugChunkCommands;
 import net.minecraft.commands.CommandSourceStack;
@@ -67,6 +68,7 @@ public class Adrenaline {
                 .then(Commands.literal("stats")
                     .then(Commands.literal("on").executes(context -> setWorldgenStats(context.getSource(), true)))
                     .then(Commands.literal("off").executes(context -> setWorldgenStats(context.getSource(), false))))
+                .then(NativeGroupCommands.groups())
                 .then(Commands.literal("natives")
                     .then(Commands.literal("stats")
                         .executes(context -> {

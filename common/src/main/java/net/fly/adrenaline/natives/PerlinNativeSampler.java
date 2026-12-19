@@ -16,7 +16,7 @@ public final class PerlinNativeSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.PERLIN);
         try {
-            return sample0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, yStep, count, output);
+            return NativeRuntimeStats.record(Feature.PERLIN, sample0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, yStep, count, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.PERLIN, exception);
             return false;
@@ -35,7 +35,7 @@ public final class PerlinNativeSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.PERLIN);
         try {
-            return sampleGrid0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output);
+            return NativeRuntimeStats.record(Feature.PERLIN, sampleGrid0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.PERLIN, exception);
             return false;
@@ -54,7 +54,7 @@ public final class PerlinNativeSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.PERLIN);
         try {
-            return sampleApproximateGrid0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output);
+            return NativeRuntimeStats.record(Feature.PERLIN, sampleApproximateGrid0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.PERLIN, exception);
             return false;
@@ -73,7 +73,7 @@ public final class PerlinNativeSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.PERLIN);
         try {
-            return sampleApproximateGridFloat0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output);
+            return NativeRuntimeStats.record(Feature.PERLIN, sampleApproximateGridFloat0(first.address, first.octaves, second.address, second.octaves, valueFactor, x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.PERLIN, exception);
             return false;

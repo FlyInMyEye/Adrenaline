@@ -4,8 +4,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
+import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.config.ConfigRuntime;
 import net.fly.adrenaline.natives.NativeDensitySampler;
+import net.fly.adrenaline.natives.NativeRuntimeStats;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
@@ -49,6 +51,7 @@ public record NativeSliceLattice(boolean perlin, boolean blended, double[][] val
                 if (!program.prepareLattice(lattice, workspace, owner, sections, x, y, z, width, height, stepXz)) continue;
                 double[] output = new double[(int) count];
                 if (NativeDensitySampler.evaluateLattice(program, workspace.inputs, workspace.plan, x, y, z, width, height, stepXz, stepY, output)) {
+                    workspace.recordGroup();
                     lattice.values[i] = output;
                 }
             }
@@ -71,6 +74,7 @@ public record NativeSliceLattice(boolean perlin, boolean blended, double[][] val
             if (!program.prepareSlice(provider, output.length, workspace)) return false;
             if (workspace.plan.position() > 0) {
                 if (NativeDensitySampler.evaluateLattice(program, program.inputValues(), workspace.plan, x, y, z, 1, output.length, 1, step, output)) {
+                    workspace.recordGroup();
                     return true;
                 }
                 program.restoreColumnInputs(provider, output.length);
@@ -89,6 +93,8 @@ public record NativeSliceLattice(boolean perlin, boolean blended, double[][] val
         private final Object[] keepAlive = new Object[MAX_INPUTS * 2];
         private int references;
         private boolean busy;
+        private boolean groupedPerlin;
+        private boolean groupedBlended;
         ByteBuffer inputs;
         private double[] scratch;
 
@@ -100,7 +106,15 @@ public record NativeSliceLattice(boolean perlin, boolean blended, double[][] val
             resetPlan();
         }
 
+        private void recordGroup() {
+            if (BuildConfig.DEBUG && plan.position() > 0) NativeRuntimeStats.recordNoiseGroup(groupedPerlin, groupedBlended);
+        }
+
         private void resetPlan() {
+            if (BuildConfig.DEBUG) {
+                groupedPerlin = false;
+                groupedBlended = false;
+            }
             plan.clear();
             Arrays.fill(keepAlive, 0, references, null);
             references = 0;
@@ -140,6 +154,7 @@ public record NativeSliceLattice(boolean perlin, boolean blended, double[][] val
                 double xzScale = noise.adrenaline$getXzScale();
                 double yScale = noise.adrenaline$getYScale();
                 double expected = PerlinBatching.sampleVanilla(normal, x * xzScale, y * yScale, z * xzScale);
+                if (BuildConfig.DEBUG) groupedPerlin = true;
                 keepAlive[references++] = first;
                 keepAlive[references++] = second;
                 plan.put((byte) slot).put(NativeDensityProgram.NOISE)
@@ -148,6 +163,7 @@ public record NativeSliceLattice(boolean perlin, boolean blended, double[][] val
             } else if (source.getClass() == BlendedNoise.class && source instanceof AdrenalineBlendedNoiseAccess blended) {
                 var data = blended.adrenaline$getNativeData();
                 if (!data.available()) return false;
+                if (BuildConfig.DEBUG) groupedBlended = true;
                 keepAlive[references++] = data;
                 plan.put((byte) slot).put(NativeDensityProgram.BLENDED_NOISE)
                     .putLong(data.min().address()).putLong(data.max().address()).putLong(data.main().address())

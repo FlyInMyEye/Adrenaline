@@ -1,19 +1,21 @@
 package net.fly.adrenaline.compat;
 
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.fly.adrenaline.GlobalCommon;
 
 public final class OptimizationTakeoverRegistry {
-    private static final Map<Optimization, String> CONTROLLERS = new EnumMap<>(Optimization.class);
+    private static final Map<Optimization, Set<String>> CONTROLLERS = new EnumMap<>(Optimization.class);
     private static volatile boolean[] controlledOptimizations = new boolean[Optimization.values().length];
 
     private OptimizationTakeoverRegistry() {
     }
 
     public static synchronized void record(Optimization optimization, String controller) {
-        if (CONTROLLERS.putIfAbsent(optimization, controller) == null) {
+        if (CONTROLLERS.computeIfAbsent(optimization, ignored -> new LinkedHashSet<>()).add(controller)) {
             boolean[] controlled = controlledOptimizations.clone();
             controlled[optimization.ordinal()] = true;
             controlledOptimizations = controlled;
@@ -26,7 +28,11 @@ public final class OptimizationTakeoverRegistry {
     }
 
     public static synchronized Optional<String> controller(Optimization optimization) {
-        return Optional.ofNullable(CONTROLLERS.get(optimization));
+        return CONTROLLERS.getOrDefault(optimization, Set.of()).stream().findFirst();
+    }
+
+    public static synchronized Set<String> controllers(Optimization optimization) {
+        return Set.copyOf(CONTROLLERS.getOrDefault(optimization, Set.of()));
     }
 
     public enum Optimization {

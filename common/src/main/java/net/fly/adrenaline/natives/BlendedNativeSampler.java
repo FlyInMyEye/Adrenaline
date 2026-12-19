@@ -15,9 +15,9 @@ public final class BlendedNativeSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.PERLIN);
         try {
-            return sampleGrid0(data.min.address(), data.max.address(), data.main.address(), data.xzMultiplier,
+            return NativeRuntimeStats.record(Feature.BLENDED_NOISE, sampleGrid0(data.min.address(), data.max.address(), data.main.address(), data.xzMultiplier,
                 data.yMultiplier, data.xzFactor, data.yFactor, data.smearScaleMultiplier,
-                x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output);
+                x, y, z, xStep, yStep, zStep, xCount, yCount, zCount, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.BLENDED_NOISE, exception);
             return false;

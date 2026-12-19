@@ -21,8 +21,10 @@ public final class NativeGeodeSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.GEODE);
         try {
-            return filter0(first.address(), first.octaves(), second.address(), second.octaves(), access.adrenaline$getNativeValueFactor(),
+            int result = filter0(first.address(), first.octaves(), second.address(), second.octaves(), access.adrenaline$getNativeValueFactor(),
                 x, y, z, size, multiplier, threshold, points, output);
+            NativeRuntimeStats.record(Feature.GEODE, result >= 0);
+            return result;
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.GEODE, exception);
             return -1;

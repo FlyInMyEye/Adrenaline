@@ -73,8 +73,8 @@ public final class NativeBeardifier {
         if (!AdrenalineNatives.isAvailable(Feature.BEARDIFIER)) return false;
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.BEARDIFIER);
         try {
-            return fill0(pieces, kernel, grid.adrenaline$getCellStartBlockX(),
-                grid.adrenaline$getCellStartBlockY(), grid.adrenaline$getCellStartBlockZ(), output, offset);
+            return NativeRuntimeStats.record(Feature.BEARDIFIER, fill0(pieces, kernel, grid.adrenaline$getCellStartBlockX(),
+                grid.adrenaline$getCellStartBlockY(), grid.adrenaline$getCellStartBlockZ(), output, offset));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.BEARDIFIER, exception);
             return false;

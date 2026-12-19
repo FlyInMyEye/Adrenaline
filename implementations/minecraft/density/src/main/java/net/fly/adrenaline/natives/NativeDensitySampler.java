@@ -19,7 +19,9 @@ public final class NativeDensitySampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.AIR_BOUNDS);
         try {
-            return firstAirCell0(program.bytecode(), program.length(), leftNear, leftFar, rightNear, rightFar, firstDryCell, cellCountY);
+            int value = firstAirCell0(program.bytecode(), program.length(), leftNear, leftFar, rightNear, rightFar, firstDryCell, cellCountY);
+            NativeRuntimeStats.record(Feature.DENSITY, true);
+            return value;
         } catch (UnsatisfiedLinkError missing) {
             airColumnAvailable = false;
             return cellCountY;
@@ -36,9 +38,9 @@ public final class NativeDensitySampler {
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.DENSITY);
         try {
             if (program.inputCount() > 0) {
-                return program.inputValues() != null && evaluateWithInputs0(program.bytecode(), program.length(), program.inputValues(), program.inputCount(), baseX, baseY, baseZ, cellWidth, cellHeight, output);
+                return NativeRuntimeStats.record(Feature.DENSITY, program.inputValues() != null && evaluateWithInputs0(program.bytecode(), program.length(), program.inputValues(), program.inputCount(), baseX, baseY, baseZ, cellWidth, cellHeight, output));
             }
-            return evaluate0(program.bytecode(), program.length(), baseX, baseY, baseZ, cellWidth, cellHeight, output);
+            return NativeRuntimeStats.record(Feature.DENSITY, evaluate0(program.bytecode(), program.length(), baseX, baseY, baseZ, cellWidth, cellHeight, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.DENSITY, exception);
             return false;
@@ -54,7 +56,9 @@ public final class NativeDensitySampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.DENSITY);
         try {
-            return preliminarySurfaceLevel0(program.bytecode(), program.length(), program.inputValues(), program.inputCount(), program.columnCacheCount(), x, z, minY, maxY, step);
+            int value = preliminarySurfaceLevel0(program.bytecode(), program.length(), program.inputValues(), program.inputCount(), program.columnCacheCount(), x, z, minY, maxY, step);
+            NativeRuntimeStats.record(Feature.DENSITY, value != Integer.MIN_VALUE);
+            return value;
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.DENSITY, exception);
             return Integer.MIN_VALUE;
@@ -80,7 +84,7 @@ public final class NativeDensitySampler {
                 return evaluateGroupedLattice0(program.bytecode(), program.length(), inputs, program.inputCount(),
                     x, y, z, stepXz, stepY, width, height, output, plan, plan.position());
             }
-            return evaluateLattice0(program.bytecode(), program.length(), inputs, program.inputCount(), x, y, z, stepXz, stepY, width, height, output);
+            return NativeRuntimeStats.record(Feature.DENSITY, evaluateLattice0(program.bytecode(), program.length(), inputs, program.inputCount(), x, y, z, stepXz, stepY, width, height, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(grouped ? Feature.NOISE_GROUP : Feature.DENSITY, exception);
             return false;
@@ -96,7 +100,7 @@ public final class NativeDensitySampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.DENSITY);
         try {
-            return evaluateSlice0(program.bytecode(), program.length(), program.inputValues(), program.inputCount(), x, y, z, step, output.length, output);
+            return NativeRuntimeStats.record(Feature.DENSITY, evaluateSlice0(program.bytecode(), program.length(), program.inputValues(), program.inputCount(), x, y, z, step, output.length, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.DENSITY, exception);
             return false;

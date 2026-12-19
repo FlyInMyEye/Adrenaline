@@ -11,7 +11,9 @@ public final class NativeTerrainSampler {
         if (!AdrenalineNatives.isAvailable(Feature.TERRAIN)) return -1;
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.TERRAIN);
         try {
-            return fillCell0(materials, toggle, x, y, z, ids, updates, positions);
+            int count = fillCell0(materials, toggle, x, y, z, ids, updates, positions);
+            NativeRuntimeStats.record(Feature.TERRAIN, count >= 0);
+            return count;
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.TERRAIN, exception);
             return -1;

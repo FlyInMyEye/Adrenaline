@@ -16,7 +16,7 @@ public final class NativeAquiferSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.AQUIFER_FINAL);
         try {
-            return evaluate0(densityValues, barrierValues, candidates, fluidLevels, fluidTypes, globalFluidLevel, globalFluidType, baseY, cellWidth, cellHeight, deferredIndices, deferredCount, output);
+            return NativeRuntimeStats.record(Feature.AQUIFER, evaluate0(densityValues, barrierValues, candidates, fluidLevels, fluidTypes, globalFluidLevel, globalFluidType, baseY, cellWidth, cellHeight, deferredIndices, deferredCount, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.AQUIFER, exception);
             return false;
@@ -33,8 +33,8 @@ public final class NativeAquiferSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.AQUIFER_LOCATE);
         try {
-            return locate0(densityValues, globalMaterials, candidates, packedLocations,
-                minGridX, minGridY, minGridZ, gridSizeX, gridSizeZ, baseX, baseY, baseZ, cellWidth, cellHeight);
+            return NativeRuntimeStats.record(Feature.AQUIFER, locate0(densityValues, globalMaterials, candidates, packedLocations,
+                minGridX, minGridY, minGridZ, gridSizeX, gridSizeZ, baseX, baseY, baseZ, cellWidth, cellHeight));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.AQUIFER, exception);
             return false;
@@ -51,8 +51,8 @@ public final class NativeAquiferSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.AQUIFER_PREPARE);
         try {
-            return prepare0(densityValues, candidates, packedLocations, fluidLevels, fluidTypes, globalFluidLevel, globalFluidType,
-                minGridX, minGridY, minGridZ, gridSizeX, gridSizeZ, baseX, baseY, baseZ, cellWidth, cellHeight, deferredIndices, deferredCount, output);
+            return NativeRuntimeStats.record(Feature.AQUIFER, prepare0(densityValues, candidates, packedLocations, fluidLevels, fluidTypes, globalFluidLevel, globalFluidType,
+                minGridX, minGridY, minGridZ, gridSizeX, gridSizeZ, baseX, baseY, baseZ, cellWidth, cellHeight, deferredIndices, deferredCount, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.AQUIFER, exception);
             return false;
@@ -74,7 +74,7 @@ public final class NativeAquiferSampler {
             ByteBuffer context = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
             long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.AQUIFER_CONTEXT);
             try {
-                return createContext0(context, packedLocations, fluidLevels, fluidTypes, minGridX, minGridY, minGridZ, gridSizeX, gridSizeZ)
+                return NativeRuntimeStats.record(Feature.AQUIFER, createContext0(context, packedLocations, fluidLevels, fluidTypes, minGridX, minGridY, minGridZ, gridSizeX, gridSizeZ))
                     ? context : null;
             } finally {
                 NativeRuntimeStats.end(NativeRuntimeStats.Stage.AQUIFER_CONTEXT, startedNanos);
@@ -98,7 +98,7 @@ public final class NativeAquiferSampler {
                 return false;
             }
             deferredCount[0] = count;
-            return true;
+            return NativeRuntimeStats.record(Feature.AQUIFER, true);
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.AQUIFER, exception);
             return false;
@@ -114,7 +114,7 @@ public final class NativeAquiferSampler {
         }
         long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.AQUIFER_CLASSIFY);
         try {
-            return classify0(densityValues, globalMaterials, candidates, fluidLevels, fluidTypes, baseY, cellWidth, cellHeight, output);
+            return NativeRuntimeStats.record(Feature.AQUIFER, classify0(densityValues, globalMaterials, candidates, fluidLevels, fluidTypes, baseY, cellWidth, cellHeight, output));
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.AQUIFER, exception);
             return false;
