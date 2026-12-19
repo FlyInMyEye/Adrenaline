@@ -9,19 +9,7 @@ import net.fly.adrenaline.BuildConfig;
 public final class NativeRuntimeStats {
 
     private static final int SAMPLE_MASK = 255;
-    private static final StageStats[] STAGES = {
-        new StageStats("Perlin"),
-        new StageStats("Density"),
-        new StageStats("Aquifer prepare"),
-        new StageStats("Aquifer final"),
-        new StageStats("Climate"),
-        new StageStats("Surface"),
-        new StageStats("Geode"),
-        new StageStats("Air bounds"),
-        new StageStats("Aquifer locate"),
-        new StageStats("Aquifer classify"),
-        new StageStats("Aquifer context")
-    };
+    private static final Stage[] STAGES = Stage.values();
     private static final ThreadLocal<WorkerSamples> WORKER_SAMPLES = ThreadLocal.withInitial(WorkerSamples::new);
 
     private NativeRuntimeStats() {
@@ -31,8 +19,9 @@ public final class NativeRuntimeStats {
         if (!BuildConfig.DEBUG) {
             return 0L;
         }
+        if (stage.sampleMask == 0) return System.nanoTime();
         int count = ++WORKER_SAMPLES.get().counters[stage.ordinal()];
-        if (((count ^ (count >>> 8)) & SAMPLE_MASK) != 0) {
+        if (((count ^ (count >>> 8)) & stage.sampleMask) != 0) {
             return 0L;
         }
         return System.nanoTime();
@@ -43,14 +32,14 @@ public final class NativeRuntimeStats {
             return;
         }
         long elapsed = System.nanoTime() - startedNanos;
+        long weight = stage.sampleMask + 1L;
         WorkerSamples worker = WORKER_SAMPLES.get();
         if (worker.timer != null) {
-            worker.nanos += elapsed;
+            worker.nanos += elapsed * weight;
         }
-        StageStats stats = STAGES[stage.ordinal()];
-        stats.samples.increment();
-        stats.estimatedCalls.add(SAMPLE_MASK + 1L);
-        stats.nanos.add(elapsed);
+        stage.samples.increment();
+        stage.estimatedCalls.add(weight);
+        stage.nanos.add(elapsed);
     }
 
     public static <T> Supplier<T> wrapStageTask(Supplier<T> task) {
@@ -65,9 +54,9 @@ public final class NativeRuntimeStats {
         if (!BuildConfig.DEBUG) {
             return "Native runtime stats are only available in debug builds.";
         }
-        StringBuilder result = new StringBuilder("Native stages (1/256 sampled): ");
+        StringBuilder result = new StringBuilder("Native stages (lattice exact, others 1/256 sampled): ");
         boolean hasSamples = false;
-        for (StageStats stage : STAGES) {
+        for (Stage stage : STAGES) {
             long samples = stage.samples.sum();
             if (samples == 0L) {
                 continue;
@@ -85,17 +74,33 @@ public final class NativeRuntimeStats {
     }
 
     public enum Stage {
-        PERLIN,
-        DENSITY,
-        AQUIFER_PREPARE,
-        AQUIFER_FINAL,
-        CLIMATE,
-        SURFACE,
-        GEODE,
-        AIR_BOUNDS,
-        AQUIFER_LOCATE,
-        AQUIFER_CLASSIFY,
-        AQUIFER_CONTEXT
+        PERLIN("Perlin"),
+        DENSITY("Density"),
+        LATTICE("Slice lattice", 0),
+        AQUIFER_PREPARE("Aquifer prepare"),
+        AQUIFER_FINAL("Aquifer final"),
+        CLIMATE("Climate"),
+        SURFACE("Surface"),
+        GEODE("Geode"),
+        AIR_BOUNDS("Air bounds"),
+        AQUIFER_LOCATE("Aquifer locate"),
+        AQUIFER_CLASSIFY("Aquifer classify"),
+        AQUIFER_CONTEXT("Aquifer context");
+
+        private final String name;
+        private final int sampleMask;
+        private final LongAdder samples = new LongAdder();
+        private final LongAdder estimatedCalls = new LongAdder();
+        private final LongAdder nanos = new LongAdder();
+
+        Stage(String name) {
+            this(name, SAMPLE_MASK);
+        }
+
+        Stage(String name, int sampleMask) {
+            this.name = name;
+            this.sampleMask = sampleMask;
+        }
     }
 
     public static final class StageTimer {
@@ -123,7 +128,7 @@ public final class NativeRuntimeStats {
         }
 
         public long estimatedNanos() {
-            return sampledNanos.get() * (SAMPLE_MASK + 1L);
+            return sampledNanos.get();
         }
     }
 
@@ -131,16 +136,5 @@ public final class NativeRuntimeStats {
         private final int[] counters = new int[STAGES.length];
         private StageTimer timer;
         private long nanos;
-    }
-
-    private static final class StageStats {
-        private final String name;
-        private final LongAdder samples = new LongAdder();
-        private final LongAdder estimatedCalls = new LongAdder();
-        private final LongAdder nanos = new LongAdder();
-
-        private StageStats(String name) {
-            this.name = name;
-        }
     }
 }

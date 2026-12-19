@@ -69,7 +69,7 @@ public final class NativeDensitySampler {
         if (!AdrenalineNatives.isAvailable(Feature.DENSITY)) {
             return false;
         }
-        long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.DENSITY);
+        long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.LATTICE);
         try {
             return evaluateLattice0(program.bytecode(), program.length(), inputs, program.inputCount(), x, y, z, stepXz, stepY, width, height, output);
         } catch (LinkageError | RuntimeException exception) {
@@ -77,7 +77,7 @@ public final class NativeDensitySampler {
             return false;
         } finally {
             Reference.reachabilityFence(program);
-            NativeRuntimeStats.end(NativeRuntimeStats.Stage.DENSITY, startedNanos);
+            NativeRuntimeStats.end(NativeRuntimeStats.Stage.LATTICE, startedNanos);
         }
     }
 
