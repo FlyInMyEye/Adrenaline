@@ -6,18 +6,17 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import net.fly.adrenaline.BuildConfig;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 
 public final class NativeGroupStats {
-    private static final int SAMPLERS = bit(Feature.PERLIN) | bit(Feature.BLENDED_NOISE);
-    private static final int NOISE_GROUP = SAMPLERS | bit(Feature.DENSITY);
 
     private final String name;
     private final AtomicInteger used = new AtomicInteger();
-    private final AtomicInteger grouped = new AtomicInteger();
+    private final AtomicReference<NativeGroup> grouped = new AtomicReference<>();
 
     public NativeGroupStats(String status) {
         this.name = status.substring(status.indexOf(':') + 1).toUpperCase(Locale.ROOT);
@@ -29,7 +28,7 @@ public final class NativeGroupStats {
 
     public void reset() {
         used.set(0);
-        grouped.set(0);
+        grouped.set(null);
     }
 
     private static int bit(Feature feature) {
@@ -45,24 +44,33 @@ public final class NativeGroupStats {
     }
 
     void recordNoiseGroup(boolean perlin, boolean blended) {
-        if (!perlin && !blended) return;
-        int members = bit(Feature.DENSITY);
-        if (perlin) members |= bit(Feature.PERLIN);
-        if (blended) members |= bit(Feature.BLENDED_NOISE);
-        include(grouped, members);
+        if (perlin || blended) recordGroup(perlin && blended ? NativeGroups.NOISE : perlin ? NativeGroups.PERLIN_DENSITY : NativeGroups.BLENDED_DENSITY);
+    }
+
+    void recordGroup(NativeGroup next) {
+        include(used, next.members());
+        NativeGroup current = grouped.get();
+        while (current == null || Integer.bitCount(current.members()) < Integer.bitCount(next.members())) {
+            if (grouped.compareAndSet(current, next)) return;
+            current = grouped.get();
+        }
     }
 
     public List<String> lines() {
-        int members = grouped.get();
+        NativeGroup current = grouped.get();
+        int members = current == null ? 0 : current.members();
         int active = used.get() | members;
-        boolean noiseGroup = members != 0 || name.equals("NOISE") || name.equals("STRUCTURE_STARTS");
+        NativeGroup available = switch (name) {
+            case "NOISE", "STRUCTURE_STARTS" -> NativeGroups.NOISE;
+            default -> current;
+        };
         int possible = active | switch (name) {
             case "NOISE" -> bit(Feature.AQUIFER) | bit(Feature.TERRAIN) | bit(Feature.BEARDIFIER);
             case "SURFACE" -> bit(Feature.SURFACE) | bit(Feature.PERLIN) | bit(Feature.DENSITY);
             case "FEATURES" -> bit(Feature.GEODE);
             default -> 0;
         };
-        if (noiseGroup) possible |= NOISE_GROUP;
+        if (available != null) possible |= available.members();
 
         Set<String> blockers = new TreeSet<>();
         for (Feature feature : Feature.values()) {
@@ -83,9 +91,13 @@ public final class NativeGroupStats {
         if (possible == 0) return List.of("No native groups for " + name + ".");
         List<String> lines = new ArrayList<>();
         lines.add(line(0, Integer.bitCount(active & possible & ~members), Integer.bitCount(possible), blockers));
-        if (noiseGroup && BuildConfig.supports(Optimization.NOISE_SLICES)
-            && (possible & bit(Feature.DENSITY)) != 0 && (possible & SAMPLERS) != 0) {
-            lines.add(line(1, members == 0 ? 0 : 1, 1, members == 0 ? noiseBlockers() : Set.of()));
+        if (available != null && Integer.bitCount(available.members() & possible) >= 2) {
+            int[] totals = new int[available.level() + 1];
+            available.count(totals);
+            for (int level = 1; level < totals.length; level++) {
+                lines.add(line(level, current != null && current.level() == level ? 1 : 0, totals[level],
+                    current == null ? blockers : Set.of()));
+            }
         }
         return lines;
     }
@@ -103,18 +115,6 @@ public final class NativeGroupStats {
             case SURFACE -> Optimization.NATIVE_SURFACE_RULES;
             case NOISE_GROUP, NOISE_DATA -> null;
         };
-    }
-
-    private static Set<String> noiseBlockers() {
-        Set<String> blockers = new TreeSet<>();
-        blockers.addAll(OptimizationTakeoverRegistry.controllers(Optimization.NOISE_SLICES));
-        blockers.addAll(OptimizationTakeoverRegistry.controllers(Optimization.NATIVE_DENSITY));
-        if (OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_PERLIN)
-            && OptimizationTakeoverRegistry.isControlled(Optimization.NATIVE_BLENDED_NOISE)) {
-            blockers.addAll(OptimizationTakeoverRegistry.controllers(Optimization.NATIVE_PERLIN));
-            blockers.addAll(OptimizationTakeoverRegistry.controllers(Optimization.NATIVE_BLENDED_NOISE));
-        }
-        return blockers;
     }
 
     private static String line(int level, int count, int total, Set<String> blockers) {

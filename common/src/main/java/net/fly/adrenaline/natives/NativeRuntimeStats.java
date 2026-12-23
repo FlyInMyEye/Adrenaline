@@ -30,6 +30,12 @@ public final class NativeRuntimeStats {
         if (timer != null) timer.groups.recordNoiseGroup(perlin, blended);
     }
 
+    public static void recordGroup(NativeGroup group) {
+        if (!BuildConfig.DEBUG) return;
+        StageTimer timer = WORKER_SAMPLES.get().timer;
+        if (timer != null) timer.groups.recordGroup(group);
+    }
+
     public static long begin(Stage stage) {
         if (!BuildConfig.DEBUG) {
             return 0L;
