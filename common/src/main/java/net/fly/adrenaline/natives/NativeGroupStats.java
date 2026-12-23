@@ -113,7 +113,7 @@ public final class NativeGroupStats {
             case CLIMATE -> Optimization.BIOME_CLIMATE;
             case GEODE -> Optimization.GEODE_FILTER;
             case SURFACE -> Optimization.NATIVE_SURFACE_RULES;
-            case NOISE_GROUP, NOISE_DATA -> null;
+            case NOISE_GROUP, NOISE_BATCH, NOISE_DATA -> null;
         };
     }
 

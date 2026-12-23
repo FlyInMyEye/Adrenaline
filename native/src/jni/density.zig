@@ -123,6 +123,44 @@ pub fn native_density_sampler_evaluate_grouped_lattice0(env: ?*c.JNIEnv, _: c.jc
     return evaluate_lattice(env, program_buffer, program_length, input_buffer, input_count, x, y, z, step_xz, step_y, width, height, output, plan_buffer, plan_length);
 }
 
+pub fn native_density_sampler_evaluate_lattice_group0(env: ?*c.JNIEnv, _: c.jclass, programs: c.jobjectArray, inputs: c.jobjectArray, plans: c.jobjectArray, lengths: c.jintArray, outputs: c.jobjectArray, first: c.jint, count: c.jint, x: c.jint, y: c.jint, z: c.jint, step_xz: c.jint, step_y: c.jint, width: c.jint, height: c.jint) callconv(.c) c.jlong {
+    if (programs == null or inputs == null or plans == null or lengths == null or outputs == null or
+        first < 0 or count < 2 or count > 64 or count & (count - 1) != 0) return 0;
+    const environment = env orelse return 0;
+    const f = environment.*.*;
+    const len = f.GetArrayLength orelse return 0;
+    const get = f.GetObjectArrayElement orelse return 0;
+    const release = f.DeleteLocalRef orelse return 0;
+    const read_lengths = f.GetIntArrayRegion orelse return 0;
+    const exception = f.ExceptionCheck orelse return 0;
+    const end = @as(i64, first) + count;
+    if (end > len(env, programs) or end > len(env, inputs) or end > len(env, plans) or
+        end > len(env, outputs) or end * 3 > len(env, lengths)) return 0;
+    var sizes: [64 * 3]c.jint = undefined;
+    read_lengths(env, lengths, first * 3, count * 3, &sizes);
+    if (exception(env) != c.JNI_FALSE) return 0;
+    var successful: u64 = 0;
+    for (0..@intCast(count)) |i| {
+        const at = first + @as(c.jint, @intCast(i));
+        const program = get(env, programs, at);
+        if (exception(env) != c.JNI_FALSE) return @bitCast(successful);
+        defer release(env, program);
+        const input = get(env, inputs, at);
+        if (exception(env) != c.JNI_FALSE) return @bitCast(successful);
+        defer release(env, input);
+        const plan = get(env, plans, at);
+        if (exception(env) != c.JNI_FALSE) return @bitCast(successful);
+        defer release(env, plan);
+        const output = get(env, outputs, at);
+        if (exception(env) != c.JNI_FALSE) return @bitCast(successful);
+        defer release(env, output);
+        if (sizes[i * 3 + 2] <= 0 or plan == null) continue;
+        if (evaluate_lattice(env, program, sizes[i * 3], input, sizes[i * 3 + 1], x, y, z, step_xz, step_y, width, height, output, plan, sizes[i * 3 + 2]) != c.JNI_FALSE) successful |= @as(u64, 1) << @intCast(i);
+        if (exception(env) != c.JNI_FALSE) return @bitCast(successful);
+    }
+    return @bitCast(successful);
+}
+
 fn evaluate_lattice(env: ?*c.JNIEnv, program_buffer: c.jobject, program_length: c.jint, input_buffer: c.jobject, input_count: c.jint, x: c.jint, y: c.jint, z: c.jint, step_xz: c.jint, step_y: c.jint, width: c.jint, height: c.jint, output: c.jdoubleArray, plan_buffer: c.jobject, plan_length: c.jint) c.jboolean {
     if (program_buffer == null or output == null or program_length <= 0 or program_length > core_limits.max_density_program_size or input_count < 0 or input_count > 128 or width <= 0 or width > 16 or height <= 0 or height > 256 or step_xz <= 0 or step_y <= 0) return c.JNI_FALSE;
     const count = @as(i64, width) * width * height;
@@ -211,6 +249,7 @@ pub fn native_density_sampler_first_air_cell0(
 }
 
 pub fn register() void {
+    @export(&native_density_sampler_evaluate_lattice_group0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_evaluateLatticeGroup0" });
     @export(&native_density_sampler_first_air_cell0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_firstAirCell0" });
     @export(&native_density_sampler_evaluate_grouped_lattice0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_evaluateGroupedLattice0" });
     @export(&native_density_sampler_evaluate_lattice0, .{ .name = "Java_net_fly_adrenaline_natives_NativeDensitySampler_evaluateLattice0" });

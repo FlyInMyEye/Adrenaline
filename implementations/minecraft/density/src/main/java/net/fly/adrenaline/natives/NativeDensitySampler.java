@@ -72,6 +72,29 @@ public final class NativeDensitySampler {
         return AdrenalineNatives.isAvailable(Feature.NOISE_GROUP);
     }
 
+    public static boolean canBatchNoise() {
+        return AdrenalineNatives.isAvailable(Feature.NOISE_BATCH) && canGroupNoise();
+    }
+
+    public static long evaluateGroup(ByteBuffer[] programs, ByteBuffer[] inputs, ByteBuffer[] plans,
+                                     int[] lengths, double[][] output, int first, int count,
+                                     int x, int y, int z, int width, int height, int stepXz, int stepY) {
+        if (!canBatchNoise() || !AdrenalineNatives.isAvailable(Feature.DENSITY)) return 0;
+        long startedNanos = NativeRuntimeStats.begin(NativeRuntimeStats.Stage.LATTICE);
+        try {
+            return evaluateLatticeGroup0(programs, inputs, plans, lengths, output, first, count,
+                x, y, z, stepXz, stepY, width, height);
+        } catch (LinkageError | RuntimeException exception) {
+            AdrenalineNatives.disable(Feature.NOISE_BATCH, exception);
+            return 0;
+        } finally {
+            Reference.reachabilityFence(programs);
+            Reference.reachabilityFence(inputs);
+            Reference.reachabilityFence(plans);
+            NativeRuntimeStats.end(NativeRuntimeStats.Stage.LATTICE, startedNanos);
+        }
+    }
+
     public static boolean evaluateLattice(NativeDensityProgram program, ByteBuffer inputs, ByteBuffer plan, int x, int y, int z,
                                           int width, int height, int stepXz, int stepY, double[] output) {
         if (!AdrenalineNatives.isAvailable(Feature.DENSITY)) {
@@ -112,6 +135,10 @@ public final class NativeDensitySampler {
 
     private static native int firstAirCell0(ByteBuffer program, int length, double[] leftNear, double[] leftFar,
                                             double[] rightNear, double[] rightFar, int firstDryCell, int cellCountY);
+
+    private static native long evaluateLatticeGroup0(ByteBuffer[] programs, ByteBuffer[] inputs, ByteBuffer[] plans,
+                                                    int[] lengths, double[][] output, int first, int count,
+                                                    int x, int y, int z, int stepXz, int stepY, int width, int height);
 
     private static native boolean evaluateGroupedLattice0(ByteBuffer program, int length, ByteBuffer inputs, int inputCount, int x, int y, int z, int stepXz, int stepY, int width, int height, double[] output, ByteBuffer plan, int planLength);
 

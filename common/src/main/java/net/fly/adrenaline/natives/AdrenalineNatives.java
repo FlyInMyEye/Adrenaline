@@ -87,6 +87,7 @@ public final class AdrenalineNatives {
         BLENDED_NOISE("blended noise sampling", true),
         DENSITY("density evaluation", false),
         NOISE_GROUP("grouped noise sampling", true),
+        NOISE_BATCH("noise program batching", true),
         AQUIFER("aquifer sampling", false),
         TERRAIN("section materials", false),
         BEARDIFIER("structure density", false),
