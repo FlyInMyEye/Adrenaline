@@ -291,7 +291,7 @@ public final class SurfacePointEvaluator {
             return original;
         }
         cache.column = new FastSurfaceColumn(original, chunk, position, false,
-            ConfigRuntime.surfaceSpanOptimizationsEnabled() && SurfaceRuleHooks.canScanSurfaceLoop(system.getClass()), cache.columnScratch);
+            ConfigRuntime.surfaceSpanOptimizationsEnabled() && SurfaceRuleHooks.canScanSurfaceLoop(system.getClass()), cache.columnScratch, cache.defaultBlock);
         return cache.column;
     }
 

@@ -3,7 +3,7 @@ package net.fly.adrenaline.worldgen;
 import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Arrays;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
@@ -18,7 +18,8 @@ final class SurfaceColumnScan {
     private final AdrenalinePaletteRevision[] palettes;
     private final long[] revisions;
     private final int[][] masks;
-    private final BlockState[][] decoded;
+    private final BlockState defaultBlock;
+    private final int[] flags;
     private final int minY;
     private final int[] ids;
     private final ArrayList<BlockState> states;
@@ -28,13 +29,12 @@ final class SurfaceColumnScan {
         private final int[] ids = new int[4096];
         private final ArrayList<BlockState> states = new ArrayList<>();
         private int[][] masks = new int[0][];
-        private BlockState[][] decoded = new BlockState[0][];
+        private final int[] flags = new int[256];
         private long[] revisions = new long[0];
 
         private void prepare(int count) {
             if (this.masks.length < count) {
                 this.masks = Arrays.copyOf(this.masks, count);
-                this.decoded = Arrays.copyOf(this.decoded, count);
                 this.revisions = new long[count];
             }
             Arrays.fill(this.revisions, Long.MIN_VALUE);
@@ -42,14 +42,15 @@ final class SurfaceColumnScan {
         }
     }
 
-    private SurfaceColumnScan(LevelChunkSection[] sections, int minY, Scratch scratch) {
+    private SurfaceColumnScan(LevelChunkSection[] sections, int minY, Scratch scratch, BlockState defaultBlock) {
         this.sections = sections;
         this.minY = minY;
         this.palettes = new AdrenalinePaletteRevision[sections.length];
         scratch.prepare(sections.length);
         this.revisions = scratch.revisions;
         this.masks = scratch.masks;
-        this.decoded = scratch.decoded;
+        this.defaultBlock = defaultBlock;
+        this.flags = scratch.flags;
         this.ids = scratch.ids;
         this.states = scratch.states;
         for (int i = 0; i < sections.length; i++) {
@@ -58,13 +59,13 @@ final class SurfaceColumnScan {
         }
     }
 
-    static SurfaceColumnScan create(LevelChunkSection[] sections, int minY, Scratch scratch) {
+    static SurfaceColumnScan create(LevelChunkSection[] sections, int minY, Scratch scratch, BlockState defaultBlock) {
         if (!SectionPaletteBuilder.available() || (minY & 15) != 0 || !ORIGINAL_READS) return null;
         for (LevelChunkSection section : sections) {
             if (section.getClass() != LevelChunkSection.class || section.getStates().getClass() != PalettedContainer.class
                 || !(section.getStates() instanceof AdrenalinePaletteRevision)) return null;
         }
-        return new SurfaceColumnScan(sections, minY, scratch);
+        return new SurfaceColumnScan(sections, minY, scratch, defaultBlock);
     }
 
     private static boolean originalRead(Class<?> owner, Class<?> result, Class<?>... arguments) {
@@ -86,31 +87,19 @@ final class SurfaceColumnScan {
     private void decode(int section, long revision) {
         int[] masks = this.masks[section];
         if (masks == null) this.masks[section] = masks = new int[256];
-        BlockState[] decoded = this.decoded[section];
-        if (decoded == null) this.decoded[section] = decoded = new BlockState[4096];
-        if (!SectionPaletteBuilder.scan(this.sections[section].getStates(), decoded, masks)) {
+        if (!SectionPaletteBuilder.scan(this.sections[section].getStates(), this.defaultBlock, this.flags, masks)) {
             this.states.clear();
             SectionPaletteBuilder.unpack(this.sections[section].getStates(), this.ids, this.states);
-            boolean[] nonStone = new boolean[this.states.size()];
-            for (int id = 0; id < nonStone.length; id++) {
-                BlockState state = this.states.get(id);
-                nonStone[id] = state.isAir() || !state.getFluidState().isEmpty();
+            int[] flags = this.states.size() <= this.flags.length ? this.flags : new int[this.states.size()];
+            for (int id = 0; id < this.states.size(); id++) {
+                flags[id] = SectionPaletteBuilder.surfaceFlags(this.states.get(id), this.defaultBlock);
             }
             Arrays.fill(masks, 0);
             for (int index = 0; index < 4096; index++) {
-                int id = this.ids[index];
-                decoded[index] = this.states.get(id);
-                if (nonStone[id]) masks[index & 255] |= 1 << (index >> 8);
+                masks[index & 255] |= flags[this.ids[index]] << (index >> 8);
             }
         }
         this.revisions[section] = revision;
-    }
-
-    BlockState get(int x, int y, int z) {
-        int section = (y - this.minY) >> 4;
-        if (this.sections[section].hasOnlyAir()) return Blocks.AIR.defaultBlockState();
-        if (this.masks(section) == null) return this.sections[section].getBlockState(x & 15, y & 15, z & 15);
-        return this.decoded[section][(y & 15) * 256 + (z & 15) * 16 + (x & 15)];
     }
 
     int nonStoneBelow(int x, int y, int z, int floor) {
@@ -122,7 +111,7 @@ final class SurfaceColumnScan {
             if (this.sections[section].hasOnlyAir()) return y;
             int[] masks = this.masks(section);
             if (masks == null) return original;
-            int candidates = masks[column] & ((1 << ((y & 15) + 1)) - 1);
+            int candidates = masks[column] & ((2 << (y & 15)) - 1);
             if (candidates != 0) return this.minY + section * 16 + 31 - Integer.numberOfLeadingZeros(candidates);
             y = this.minY + section * 16 - 1;
         }
@@ -130,34 +119,62 @@ final class SurfaceColumnScan {
     }
 
     int defaultBottom(int x, int y, int z, int limit, BlockState state) {
-        int bottom = y;
+        if (state != this.defaultBlock) return y;
         int column = (z & 15) * 16 + (x & 15);
-        while (bottom > limit) {
-            int section = (bottom - 1 - this.minY) >> 4;
-            if (section < 0 || section >= this.sections.length || this.masks(section) == null) return bottom;
-            int floor = Math.max(limit, this.minY + section * 16);
-            BlockState[] states = this.decoded[section];
-            while (bottom > floor && states[((bottom - 1) & 15) * 256 + column] == state) bottom--;
-            if (bottom > floor) return bottom;
+        while (y > limit) {
+            int next = y - 1;
+            int section = (next - this.minY) >> 4;
+            if (section < 0 || section >= this.sections.length) return y;
+            int[] masks = this.masks(section);
+            if (masks == null) return y;
+            int candidates = (masks[column] >>> 16) & ((2 << (next & 15)) - 1);
+            y = this.minY + section * 16;
+            if (candidates != 0) return Math.max(limit, y + 32 - Integer.numberOfLeadingZeros(candidates));
         }
-        return bottom;
+        return limit;
     }
 
     void afterWrite(int x, int y, int z) {
         int section = (y - this.minY) >> 4;
         if (section < 0 || section >= this.sections.length || this.masks[section] == null) return;
-        long revision = this.palettes[section].adrenaline$revision();
-        int target = (y & 15) * 256 + (z & 15) * 16 + (x & 15);
+        AdrenalinePaletteRevision palette = this.palettes[section];
+        long revision = palette.adrenaline$revision();
+        int column = (z & 15) * 16 + (x & 15);
         if (revision == this.revisions[section] + 1
-            && this.palettes[section].adrenaline$lastIndex() == target
-            && this.palettes[section].adrenaline$lastValue() instanceof BlockState actual) {
-            int column = (z & 15) * 16 + (x & 15);
-            int mask = 1 << (y & 15);
-            if (actual.isAir() || !actual.getFluidState().isEmpty()) this.masks[section][column] |= mask;
-            else this.masks[section][column] &= ~mask;
-            this.decoded[section][(y & 15) * 256 + column] = actual;
+            && palette.adrenaline$lastIndex() == (y & 15) * 256 + column
+            && palette.adrenaline$lastValue() instanceof BlockState actual) {
+            int flags = SectionPaletteBuilder.surfaceFlags(actual, this.defaultBlock);
+            this.masks[section][column] = (this.masks[section][column] & ~(0x10001 << (y & 15))) | (flags << (y & 15));
             this.revisions[section] = revision;
         }
+    }
+
+    int fillSpan(MutableBlockPos position, int bottom, int top, BlockState state) {
+        int x = position.getX() & 15;
+        int z = position.getZ() & 15;
+        int column = z * 16 + x;
+        int y = top;
+        while (y >= bottom) {
+            int section = (y - this.minY) >> 4;
+            LevelChunkSection target = this.sections[section];
+            AdrenalinePaletteRevision palette = this.palettes[section];
+            long revision = this.revisions[section];
+            if (target.getStates() != palette || revision != palette.adrenaline$revision()) return y;
+            int low = Math.max(bottom, this.minY + section * 16);
+            int range = (2 << (y & 15)) - (1 << (low & 15));
+            if (((this.masks[section][column] >>> 16) & range) != 0) return y;
+            while (y >= low) {
+                position.setY(y);
+                target.setBlockState(x, y & 15, z, state);
+                revision++;
+                if (palette.adrenaline$revision() != revision || palette.adrenaline$lastIndex() != (y & 15) * 256 + column
+                    || palette.adrenaline$lastValue() != state || target.getStates() != palette) return y - 1;
+                y--;
+            }
+            if (state != this.defaultBlock) this.masks[section][column] |= range << 16;
+            this.revisions[section] = revision;
+        }
+        return y;
     }
 
     void close() {

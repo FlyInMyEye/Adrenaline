@@ -86,40 +86,44 @@ public final class SectionPaletteBuilder {
         }
     }
 
-    static boolean scan(PalettedContainer<BlockState> source, BlockState[] decoded, int[] masks) {
+    static int surfaceFlags(BlockState state, BlockState defaultBlock) {
+        int nonStone = state.isAir() || !state.getFluidState().isEmpty() ? 1 : 0;
+        return state == defaultBlock ? nonStone : nonStone | (1 << 16);
+    }
+
+    static boolean scan(PalettedContainer<BlockState> source, BlockState defaultBlock, int[] flags, int[] masks) {
         try {
             Object data = ACCESS.data.get(source);
             BitStorage storage = (BitStorage) ACCESS.storage.invoke(data);
             @SuppressWarnings("unchecked")
             Palette<BlockState> palette = (Palette<BlockState>) ACCESS.palette.invoke(data);
             int size = palette.getSize();
-            if (size > 256) return false;
+            if (size > flags.length) return false;
             if (storage.getClass() == ZeroBitStorage.class && ZERO_SCAN) {
-                BlockState state = palette.valueFor(0);
-                Arrays.fill(decoded, state);
-                Arrays.fill(masks, state.isAir() || !state.getFluidState().isEmpty() ? 65535 : 0);
+                Arrays.fill(masks, surfaceFlags(palette.valueFor(0), defaultBlock) * 0xFFFF);
                 return true;
             }
             int bits = storage.getBits();
             if (storage.getClass() != SimpleBitStorage.class || bits < 1 || bits > 32
                 || !SIMPLE_SCAN) return false;
-            BlockState[] states = new BlockState[size];
-            boolean[] nonStone = new boolean[size];
+            int solid = -1;
             for (int id = 0; id < size; id++) {
-                BlockState state = palette.valueFor(id);
-                states[id] = state;
-                nonStone[id] = state.isAir() || !state.getFluidState().isEmpty();
+                flags[id] = surfaceFlags(palette.valueFor(id), defaultBlock);
+                if (flags[id] == 0) solid = id;
             }
             Arrays.fill(masks, 0);
             long mask = (1L << bits) - 1;
             int perWord = 64 / bits;
+            long solidWord = solid * (Long.divideUnsigned(-1L, mask) >>> (64 % bits));
             int index = 0;
             for (long word : storage.getRaw()) {
                 int end = Math.min(index + perWord, 4096);
+                if (solid >= 0 && word == solidWord) {
+                    index = end;
+                    continue;
+                }
                 while (index < end) {
-                    int id = (int) (word & mask);
-                    decoded[index] = states[id];
-                    if (nonStone[id]) masks[index & 255] |= 1 << (index >> 8);
+                    masks[index & 255] |= flags[(int) (word & mask)] << (index >> 8);
                     index++;
                     word >>>= bits;
                 }

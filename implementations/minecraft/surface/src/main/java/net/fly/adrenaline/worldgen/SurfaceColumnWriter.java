@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.SurfaceSystem;
 final class SurfaceColumnWriter {
 
     private static final boolean ORIGINAL_WRITE = originalWrite();
+    private static final boolean ORIGINAL_HEIGHTMAP = !SurfacePipelineCompatibility.hasBlockStorageHooks(Heightmap.class);
 
     private final ChunkAccess chunk;
     private final LevelChunkSection[] sections;
@@ -62,6 +63,17 @@ final class SurfaceColumnWriter {
             }
         }
         return false;
+    }
+
+    boolean canFillSpan(MutableBlockPos position, int top, BlockState state) {
+        if (!ORIGINAL_HEIGHTMAP || SurfaceVersionAccess.status(this.chunk) != this.status || top >= this.maxY
+            || state.isAir() || !state.getFluidState().isEmpty()) return false;
+        int x = position.getX() & 15;
+        int z = position.getZ() & 15;
+        for (Heightmap heightmap : this.heightmaps) {
+            if (heightmap.getClass() != Heightmap.class || top + 1 >= heightmap.getFirstAvailable(x, z)) return false;
+        }
+        return true;
     }
 
     boolean set(MutableBlockPos position, int y, BlockState state) {
