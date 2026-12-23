@@ -57,8 +57,8 @@ final class SurfaceColumnWriter {
         for (var method : ProtoChunk.class.getDeclaredMethods()) {
             if (method.getReturnType() == BlockState.class && Arrays.equals(method.getParameterTypes(),
                 new Class<?>[] {BlockPos.class, BlockState.class, boolean.class})) {
-                return !SurfaceRuleHooks.hooked(ProtoChunk.class, method.getName()
-                    + MethodType.methodType(method.getReturnType(), method.getParameterTypes()).descriptorString());
+                return !SurfaceRuleHooks.hookedOutsideGuard(ProtoChunk.class, method.getName()
+                    + MethodType.methodType(method.getReturnType(), method.getParameterTypes()).descriptorString(), SurfaceVersionAccess.class, "lightingStarted");
             }
         }
         return false;

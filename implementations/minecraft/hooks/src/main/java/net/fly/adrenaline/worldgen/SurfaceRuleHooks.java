@@ -1,10 +1,13 @@
 package net.fly.adrenaline.worldgen;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,17 +21,21 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.BlockColumn;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
@@ -38,6 +45,7 @@ public final class SurfaceRuleHooks {
     private static final Map<String, Map<String, Set<Handle>>> BIOME_GETTERS = new ConcurrentHashMap<>();
     private static final Set<String> SCANNABLE_SURFACE_LOOPS = ConcurrentHashMap.newKeySet();
     private static volatile Set<String> hooks;
+    private static final Map<String, Map<String, List<GuardedCalls>>> GUARDED_CALLS = new ConcurrentHashMap<>();
     private static final Map<String, Set<String>> CALL_HOOKS = new ConcurrentHashMap<>();
     private static final Map<String, Set<String>> DECLARED_HOOKS = new ConcurrentHashMap<>();
     private static final Map<String, Map<String, Set<String>>> CALL_TARGETS = new ConcurrentHashMap<>();
@@ -106,6 +114,12 @@ public final class SurfaceRuleHooks {
             }
             if (!calls.isEmpty()) targets.put(method.name + method.desc, Set.copyOf(calls));
         }
+        Map<String, List<GuardedCalls>> guarded = new HashMap<>();
+        for (MethodNode method : type.methods) {
+            List<GuardedCalls> calls = guardedCalls(type.name, method);
+            if (!calls.isEmpty()) guarded.put(method.name + method.desc, calls);
+        }
+        GUARDED_CALLS.put(type.name.replace('/', '.'), Map.copyOf(guarded));
         DECLARED_HOOKS.put(type.name.replace('/', '.'), Set.copyOf(foreign));
         CALL_TARGETS.put(type.name.replace('/', '.'), Map.copyOf(targets));
         boolean changed;
@@ -222,6 +236,105 @@ public final class SurfaceRuleHooks {
         Set<String> current = CALL_HOOKS.get(type.getName());
         return current == null ? SurfacePipelineCompatibility.hasForeignHooks(type) : current.contains(method);
     }
+
+    public static boolean hookedOutsideGuard(Class<?> type, String method, Class<?> guardOwner, String guardMethod) {
+        Map<String, Set<String>> targets = CALL_TARGETS.get(type.getName());
+        Set<String> own = DECLARED_HOOKS.get(type.getName());
+        Set<String> all = CALL_HOOKS.get(type.getName());
+        if (targets == null || own == null || all == null) return hooked(type, method);
+        if (own.contains(method)) return true;
+        String guard = guard(guardOwner, guardMethod, type);
+        Set<String> skipped = new HashSet<>();
+        for (GuardedCalls calls : GUARDED_CALLS.getOrDefault(type.getName(), Map.of()).getOrDefault(method, List.of())) {
+            if (calls.guard.equals(guard)) skipped.addAll(calls.targets);
+        }
+        for (String target : targets.getOrDefault(method, Set.of())) {
+            if (!skipped.contains(target) && all.contains(target)) return true;
+        }
+        return false;
+    }
+
+    private static String guard(Class<?> owner, String name, Class<?> chunkType) {
+        try (var input = owner.getResourceAsStream("/" + owner.getName().replace('.', '/') + ".class")) {
+            if (input == null || hasRuleHooks(owner)) return null;
+            ClassNode type = new ClassNode();
+            new ClassReader(input).accept(type, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            for (MethodNode method : type.methods) {
+                if (!method.name.equals(name)) continue;
+                List<AbstractInsnNode> code = new ArrayList<>();
+                for (var instruction : method.instructions) if (instruction.getOpcode() >= 0) code.add(instruction);
+                if (code.size() == 5 && code.get(0) instanceof VarInsnNode argument && argument.getOpcode() == Opcodes.ALOAD && argument.var == 0
+                    && code.get(1) instanceof MethodInsnNode getter && getter.desc.startsWith("()L")
+                    && code.get(2) instanceof FieldInsnNode threshold && threshold.getOpcode() == Opcodes.GETSTATIC
+                    && code.get(3) instanceof MethodInsnNode predicate && predicate.desc.equals("(" + threshold.desc + ")Z")
+                    && code.get(4).getOpcode() == Opcodes.IRETURN) {
+                    Class<?> status = chunkType.getMethod(getter.name).getReturnType();
+                    if (!Type.getDescriptor(status).equals(threshold.desc) || SurfacePipelineCompatibility.hasForeignHooks(status)
+                        || hooked(chunkType, getter.name + getter.desc)) return null;
+                    return threshold.owner + "." + threshold.name + threshold.desc + " " + predicate.owner + "." + predicate.name + predicate.desc;
+                }
+            }
+        } catch (IOException | ReflectiveOperationException | RuntimeException ignored) {
+        }
+        return null;
+    }
+
+    private static List<GuardedCalls> guardedCalls(String owner, MethodNode method) {
+        List<GuardedCalls> result = new ArrayList<>();
+        for (var instruction : method.instructions) {
+            if (!(instruction instanceof JumpInsnNode jump) || jump.getOpcode() != Opcodes.IFEQ) continue;
+            var predicateNode = previous(jump);
+            var thresholdNode = previous(predicateNode);
+            var statusNode = previous(thresholdNode);
+            var receiverNode = previous(statusNode);
+            if (!(predicateNode instanceof MethodInsnNode predicate)
+                || !(thresholdNode instanceof FieldInsnNode threshold) || threshold.getOpcode() != Opcodes.GETSTATIC
+                || !(statusNode instanceof FieldInsnNode status) || status.getOpcode() != Opcodes.GETFIELD
+                || !status.desc.equals(threshold.desc) || !predicate.desc.equals("(" + threshold.desc + ")Z")
+                || !(receiverNode instanceof VarInsnNode receiver) || receiver.getOpcode() != Opcodes.ALOAD || receiver.var != 0) continue;
+            Set<AbstractInsnNode> inside = new HashSet<>();
+            for (var next = jump.getNext(); next != null && next != jump.label; next = next.getNext()) inside.add(next);
+            if (inside.isEmpty() || !inside.contains(jump.label.getPrevious())) continue;
+            boolean entered = false;
+            Set<String> calls = new HashSet<>();
+            for (var next : method.instructions) {
+                if (inside.contains(next)) {
+                    calls.addAll(localCalls(owner, next));
+                } else {
+                    if (next != jump && next instanceof JumpInsnNode branch && inside.contains(branch.label)) entered = true;
+                    if (next instanceof LookupSwitchInsnNode branch && (inside.contains(branch.dflt) || branch.labels.stream().anyMatch(inside::contains))) entered = true;
+                    if (next instanceof TableSwitchInsnNode branch && (inside.contains(branch.dflt) || branch.labels.stream().anyMatch(inside::contains))) entered = true;
+                }
+            }
+            for (var handler : method.tryCatchBlocks) if (inside.contains(handler.handler)) entered = true;
+            if (entered) continue;
+            for (var next : method.instructions) if (!inside.contains(next)) calls.removeAll(localCalls(owner, next));
+            result.add(new GuardedCalls(threshold.owner + "." + threshold.name + threshold.desc + " "
+                + predicate.owner + "." + predicate.name + predicate.desc, Set.copyOf(calls)));
+        }
+        return List.copyOf(result);
+    }
+
+    private static AbstractInsnNode previous(AbstractInsnNode instruction) {
+        if (instruction == null) return null;
+        var previous = instruction.getPrevious();
+        while (previous != null && previous.getOpcode() < 0) previous = previous.getPrevious();
+        return previous;
+    }
+
+    private static Set<String> localCalls(String owner, AbstractInsnNode instruction) {
+        if (instruction instanceof MethodInsnNode call && call.owner.equals(owner)) return Set.of(call.name + call.desc);
+        if (instruction instanceof InvokeDynamicInsnNode call) {
+            Set<String> targets = new HashSet<>();
+            for (Object argument : call.bsmArgs) {
+                if (argument instanceof Handle target && target.getOwner().equals(owner)) targets.add(target.getName() + target.getDesc());
+            }
+            return targets;
+        }
+        return Set.of();
+    }
+
+    private record GuardedCalls(String guard, Set<String> targets) {}
 
     public static boolean hookedOutside(Class<?> type, String method, Set<String> preservedCalls) {
         Map<String, Set<String>> targets = CALL_TARGETS.get(type.getName());
