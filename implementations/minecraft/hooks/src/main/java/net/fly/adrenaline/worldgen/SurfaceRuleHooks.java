@@ -17,10 +17,9 @@ import java.util.function.Predicate;
 import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.BlockColumn;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
@@ -44,6 +43,7 @@ public final class SurfaceRuleHooks {
 
     private static final Map<String, Map<String, Set<Handle>>> BIOME_GETTERS = new ConcurrentHashMap<>();
     private static final Set<String> SCANNABLE_SURFACE_LOOPS = ConcurrentHashMap.newKeySet();
+    private static final Map<String, Set<String>> NO_OPS = new ConcurrentHashMap<>();
     private static volatile Set<String> hooks;
     private static final Map<String, Map<String, List<GuardedCalls>>> GUARDED_CALLS = new ConcurrentHashMap<>();
     private static final Map<String, Set<String>> CALL_HOOKS = new ConcurrentHashMap<>();
@@ -68,6 +68,19 @@ public final class SurfaceRuleHooks {
 
     public static void capture(ClassNode type) {
         SurfaceTemperatureTransforms.capture(type);
+        Set<String> noOps = new HashSet<>();
+        for (MethodNode method : type.methods) {
+            if (!method.desc.endsWith(")V") || (method.access & Opcodes.ACC_SYNCHRONIZED) != 0 || !method.tryCatchBlocks.isEmpty()) continue;
+            int operations = 0;
+            for (var instruction : method.instructions) {
+                if (instruction.getOpcode() >= 0) {
+                    operations++;
+                    if (instruction.getOpcode() != Opcodes.RETURN) { operations = -1; break; }
+                }
+            }
+            if (operations == 1) noOps.add(method.name + method.desc);
+        }
+        NO_OPS.put(type.name.replace('/', '.'), Set.copyOf(noOps));
         Set<String> sequences = new HashSet<>();
         for (MethodNode method : type.methods) {
             if ((foreign(method.visibleAnnotations) || foreign(method.invisibleAnnotations)) && sequence(type, method)) {
@@ -75,13 +88,13 @@ public final class SurfaceRuleHooks {
             }
         }
         SEQUENCES.put(type.name.replace('/', '.'), Set.copyOf(sequences));
-        Map<String, String> forwarders = new java.util.HashMap<>();
+        Map<String, String> forwarders = new HashMap<>();
         for (MethodNode method : type.methods) {
             if (!(foreign(method.visibleAnnotations) || foreign(method.invisibleAnnotations))
                 || !method.desc.equals("()Z") || (method.access & Opcodes.ACC_PUBLIC) == 0) {
                 continue;
             }
-            var code = new java.util.ArrayList<org.objectweb.asm.tree.AbstractInsnNode>();
+            var code = new ArrayList<AbstractInsnNode>();
             for (var instruction : method.instructions) {
                 if (instruction.getOpcode() >= 0) code.add(instruction);
             }
@@ -120,6 +133,7 @@ public final class SurfaceRuleHooks {
             if (!calls.isEmpty()) guarded.put(method.name + method.desc, calls);
         }
         GUARDED_CALLS.put(type.name.replace('/', '.'), Map.copyOf(guarded));
+        GuardedFieldReads.capture(type, foreign);
         DECLARED_HOOKS.put(type.name.replace('/', '.'), Set.copyOf(foreign));
         CALL_TARGETS.put(type.name.replace('/', '.'), Map.copyOf(targets));
         boolean changed;
@@ -336,6 +350,10 @@ public final class SurfaceRuleHooks {
 
     private record GuardedCalls(String guard, Set<String> targets) {}
 
+    public static boolean hookedWithEffects(Class<?> type, String method) {
+        return hookedOutside(type, method, NO_OPS.getOrDefault(type.getName(), Set.of()));
+    }
+
     public static boolean hookedOutside(Class<?> type, String method, Set<String> preservedCalls) {
         Map<String, Set<String>> targets = CALL_TARGETS.get(type.getName());
         Set<String> declared = DECLARED_HOOKS.get(type.getName());
@@ -354,7 +372,7 @@ public final class SurfaceRuleHooks {
     }
 
     public static boolean hasHolderValueHooks(Class<?> type) {
-        for (Method method : net.minecraft.core.Holder.class.getMethods()) {
+        for (Method method : Holder.class.getMethods()) {
             if (method.getParameterCount() == 0 && method.getReturnType() == Object.class) {
                 return hooked(type, method.getName() + Type.getMethodDescriptor(method));
             }
@@ -431,7 +449,7 @@ public final class SurfaceRuleHooks {
         if (!method.desc.startsWith("(III)L") || method.tryCatchBlocks != null && !method.tryCatchBlocks.isEmpty()) {
             return false;
         }
-        var code = new java.util.ArrayList<org.objectweb.asm.tree.AbstractInsnNode>();
+        var code = new ArrayList<AbstractInsnNode>();
         for (var instruction : method.instructions) {
             if (instruction.getOpcode() >= 0) code.add(instruction);
         }
@@ -479,7 +497,7 @@ public final class SurfaceRuleHooks {
         return instruction;
     }
 
-    private static boolean foreign(java.util.List<AnnotationNode> annotations) {
+    private static boolean foreign(List<AnnotationNode> annotations) {
         if (annotations != null) {
             for (AnnotationNode annotation : annotations) {
                 if (annotation.desc.equals("Lorg/spongepowered/asm/mixin/transformer/meta/MixinMerged;") && annotation.values != null) {
