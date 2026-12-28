@@ -62,6 +62,7 @@ public final class NativeGroupStats {
         int active = used.get() | members;
         NativeGroup available = switch (name) {
             case "NOISE", "STRUCTURE_STARTS" -> NativeGroups.NOISE;
+            case "FEATURES" -> NativeGroups.GEODE;
             default -> current;
         };
         int possible = active | switch (name) {

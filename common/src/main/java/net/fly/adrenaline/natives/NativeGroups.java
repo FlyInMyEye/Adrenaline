@@ -9,6 +9,7 @@ public final class NativeGroups {
     public static final NativeGroup PERLIN_DENSITY = NativeGroup.combine(PERLIN, DENSITY);
     public static final NativeGroup BLENDED_DENSITY = NativeGroup.combine(BLENDED, DENSITY);
     public static final NativeGroup NOISE = NativeGroup.combine(PERLIN, BLENDED, DENSITY);
+    public static final NativeGroup GEODE = NativeGroup.combine(PERLIN, NativeGroup.operation(Feature.GEODE));
 
     private NativeGroups() {}
 }

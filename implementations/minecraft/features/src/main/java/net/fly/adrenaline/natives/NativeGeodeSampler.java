@@ -23,7 +23,7 @@ public final class NativeGeodeSampler {
         try {
             int result = filter0(first.address(), first.octaves(), second.address(), second.octaves(), access.adrenaline$getNativeValueFactor(),
                 x, y, z, size, multiplier, threshold, points, output);
-            NativeRuntimeStats.record(Feature.GEODE, result >= 0);
+            if (result >= 0) NativeRuntimeStats.recordGroup(NativeGroups.GEODE);
             return result;
         } catch (LinkageError | RuntimeException exception) {
             AdrenalineNatives.disable(Feature.GEODE, exception);
