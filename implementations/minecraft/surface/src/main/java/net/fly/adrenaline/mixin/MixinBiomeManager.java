@@ -4,9 +4,9 @@ import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
 import net.fly.adrenaline.config.ConfigRuntime;
+import net.fly.adrenaline.worldgen.AdrenalineBiomeManagerSourceAccess;
 import net.fly.adrenaline.worldgen.BiomeFiddleCache;
 import net.fly.adrenaline.worldgen.SurfacePointEvaluator;
-import net.fly.adrenaline.worldgen.AdrenalineBiomeManagerSourceAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
@@ -36,7 +36,7 @@ public abstract class MixinBiomeManager implements AdrenalineBiomeManagerSourceA
     @Inject(method = "getBiome", at = @At("HEAD"), cancellable = true)
     @ControlsOptimization(Optimization.BIOME_FIDDLE)
     private void adrenaline$reuseCornerOffsets(BlockPos position, CallbackInfoReturnable<Holder<Biome>> cir) {
-        if (!ConfigRuntime.biomeFiddleOptimizationsEnabled()
+        if (!BiomeFiddleCache.active() || !ConfigRuntime.biomeFiddleOptimizationsEnabled()
             || SurfacePipelineCompatibility.hasForeignHooks(BiomeManager.class)) {
             return;
         }

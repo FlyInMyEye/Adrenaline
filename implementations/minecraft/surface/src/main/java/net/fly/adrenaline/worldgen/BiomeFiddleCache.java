@@ -13,6 +13,11 @@ public final class BiomeFiddleCache {
         return new Scope(cache());
     }
 
+    public static boolean active() {
+        Cache cache = CACHE.get();
+        return cache != null && cache.scopeDepth != 0;
+    }
+
     public static int selectCornerIfActive(long seed, int blockX, int blockY, int blockZ) {
         Cache cache = CACHE.get();
         return cache == null || cache.scopeDepth == 0 ? -1 : selectCorner(cache, seed, blockX, blockY, blockZ);

@@ -11,18 +11,19 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
 import net.fly.adrenaline.config.ConfigRuntime;
-import net.fly.adrenaline.natives.NativeSurfaceSampler;
 import net.fly.adrenaline.mixin.levelgen.AdrenalineMixinSurfaceRulesContextApi;
 import net.fly.adrenaline.mixin.levelgen.AdrenalineMixinSurfaceRulesContextMutable;
+import net.fly.adrenaline.natives.NativeSurfaceSampler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.BlockColumn;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -49,7 +50,7 @@ public final class SurfacePointEvaluator {
 
     public static Scope suspend() {
         Cache previous = ACTIVE.get();
-        ACTIVE.remove();
+        ACTIVE.set(null);
         return new Scope(previous);
     }
 
@@ -242,7 +243,7 @@ public final class SurfacePointEvaluator {
 
     public static Holder<Biome> biome(BiomeManager manager, BlockPos position) {
         Cache cache = ACTIVE.get();
-        return ConfigRuntime.surfaceBiomeOptimizationsEnabled() && cache != null && cache.manager == manager && cache.resolver != null ? cache.resolver.resolve(position) : null;
+        return cache != null && cache.manager == manager && cache.resolver != null && ConfigRuntime.surfaceBiomeOptimizationsEnabled() ? cache.resolver.resolve(position) : null;
     }
 
     private static boolean stableColumnInputs(Cache cache, SurfaceRules.RuleSource source, AdrenalineMixinSurfaceRulesContextApi context) {
@@ -287,7 +288,7 @@ public final class SurfacePointEvaluator {
             || original.getClass().getEnclosingClass() != SurfaceSystem.class
             || SurfacePipelineCompatibility.hasForeignHooks(original.getClass())
             || SurfacePipelineCompatibility.hasBlockReadHooks(chunk.getClass())
-            || SurfacePipelineCompatibility.hasForeignHooks(net.minecraft.world.level.LevelHeightAccessor.class)) {
+            || SurfacePipelineCompatibility.hasForeignHooks(LevelHeightAccessor.class)) {
             return original;
         }
         cache.column = new FastSurfaceColumn(original, chunk, position, false,
@@ -636,11 +637,7 @@ public final class SurfacePointEvaluator {
                         current.evaluator.result = null;
                     }
                 }
-                if (this.previous == null) {
-                    ACTIVE.remove();
-                } else {
-                    ACTIVE.set(this.previous);
-                }
+                ACTIVE.set(this.previous);
             }
         }
     }
