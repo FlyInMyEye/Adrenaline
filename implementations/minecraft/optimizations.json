@@ -91,6 +91,7 @@
     "ORE_CANDIDATES": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinOreFeature"], "sources": ["features", "terrain", "hooks"]}],
     "ORE_TARGETS": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinOreFeature"], "sources": ["features", "hooks"]}],
     "FEATURE_PLACEMENT": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinPlacedFeature"], "sources": ["features", "hooks"]}],
+    "FEATURE_SPREAD": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinMultifaceSpreader", "MixinFeatureProgramMetadata"], "sources": ["features", "hooks"]}],
     "LEAF_DISTANCE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinTreeFeature"], "sources": ["features", "hooks"]}],
     "BIOME_SEARCH": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinClimateParameterList", "MixinClimatePositionalSearch"], "sources": ["density", "biomes"]}],
     "NATIVE_DENSITY": [

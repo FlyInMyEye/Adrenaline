@@ -48,6 +48,8 @@
     "MixinOreFeature",
     "MixinTreeFeature",
     "MixinPlacedFeature",
+    "MixinMultifaceSpreader",
+    "MixinFeatureProgramMetadata",
     "MixinRepeatingPlacementInvoker",
     "MixinPlacementFilterInvoker",
     "MixinHeightRangePlacementAccessor",

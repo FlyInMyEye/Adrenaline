@@ -306,6 +306,10 @@ public class ConfigRuntime {
         return get().featurePlacementOptimizations && optimizationEnabled(Optimization.FEATURE_PLACEMENT);
     }
 
+    public static boolean featureSpreadOptimizationsEnabled() {
+        return get().featureSpreadOptimizations && optimizationEnabled(Optimization.FEATURE_SPREAD);
+    }
+
     public static boolean leafDistanceOptimizationsEnabled() {
         return get().leafDistanceOptimizations && optimizationEnabled(Optimization.LEAF_DISTANCE);
     }

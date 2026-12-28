@@ -319,5 +319,7 @@
   "gui.adrenaline.config.native_ore_bounds": "Native ore height checks",
   "tooltip.adrenaline.config.native_ore_bounds": "Checks packed heightmaps to skip ore deposits entirely above the terrain. Preserves ore placement and random number order.",
   "gui.adrenaline.config.native_ore_candidates": "Native ore candidates",
-  "tooltip.adrenaline.config.native_ore_candidates": "Batches ore geometry in native code while preserving placement order, replacement rules and random draws."
+  "tooltip.adrenaline.config.native_ore_candidates": "Batches ore geometry in native code while preserving placement order, replacement rules and random draws.",
+  "gui.adrenaline.config.feature_spread_optimizations": "Feature spreading",
+  "tooltip.adrenaline.config.feature_spread_optimizations": "Reduces allocation when spreading sculk veins and lichen. Preserves spreading rules, direction order and block updates."
 }

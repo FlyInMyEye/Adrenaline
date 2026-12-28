@@ -196,6 +196,7 @@ public final class ConfigSettings {
         public boolean paletteResizeOptimizations = true;
         public boolean oreTargetOptimizations = true;
         public boolean featurePlacementOptimizations = true;
+        public boolean featureSpreadOptimizations = true;
         public boolean leafDistanceOptimizations = true;
         public boolean nativeAquiferBatching = true;
         public int nativeSettingsVersion = 1;
@@ -289,6 +290,7 @@ public final class ConfigSettings {
             this.paletteResizeOptimizations = other.paletteResizeOptimizations;
             this.oreTargetOptimizations = other.oreTargetOptimizations;
             this.featurePlacementOptimizations = other.featurePlacementOptimizations;
+            this.featureSpreadOptimizations = other.featureSpreadOptimizations;
             this.leafDistanceOptimizations = other.leafDistanceOptimizations;
             this.nativeAquiferBatching = other.nativeAquiferBatching;
             this.nativeSettingsVersion = other.nativeSettingsVersion;
@@ -353,6 +355,7 @@ public final class ConfigSettings {
             this.paletteResizeOptimizations = false;
             this.oreTargetOptimizations = false;
             this.featurePlacementOptimizations = false;
+            this.featureSpreadOptimizations = false;
             this.leafDistanceOptimizations = false;
             this.nativeAquiferBatching = false;
             this.fastLegacyRandom = false;
