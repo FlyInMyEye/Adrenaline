@@ -53,6 +53,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
         MinecraftServer server = (MinecraftServer) (Object) this;
         this.adrenaline$initialWorldCreation = !server.getWorldData().overworldData().isInitialized();
         DeferredSpawnSearch.reset();
+        ChunkJobScheduler.get().start();
         AdaptiveWorldgenWorkers.start(server);
     }
 
@@ -66,6 +67,7 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
         MinecraftServer server = (MinecraftServer) (Object) this;
         DeferredSpawnSearch.reset();
         ChunkJobScheduler scheduler = ChunkJobScheduler.get();
+        scheduler.beginShutdown();
         server.managedBlock(() -> {
             if (scheduler.isDrained()) {
                 return true;
@@ -77,6 +79,18 @@ public abstract class MixinMinecraftServer implements InitialWorldCreationAccess
         });
         scheduler.resume();
         AdaptiveWorldgenWorkers.stop(server);
+    }
+
+    @Inject(method = "stopServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;saveAllChunks(ZZZ)Z"))
+    private void adrenaline$finishWorldgenBeforeSaving(CallbackInfo ci) {
+        MinecraftServer server = (MinecraftServer) (Object) this;
+        ChunkJobScheduler scheduler = ChunkJobScheduler.get();
+        scheduler.cancel(server);
+        server.managedBlock(() -> {
+            if (scheduler.isDrained()) return true;
+            for (ServerLevel level : server.getAllLevels()) level.getChunkSource().pollTask();
+            return false;
+        });
     }
 
     @Inject(method = "tickServer", at = @At("HEAD"))

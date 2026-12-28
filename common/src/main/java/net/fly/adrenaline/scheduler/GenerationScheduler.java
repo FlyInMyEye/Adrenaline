@@ -20,6 +20,7 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
     private final AtomicInteger pendingDependencies = new AtomicInteger();
     private long epoch;
     private boolean cancelling;
+    private boolean stopping;
 
     private int runningCount;
     private final GenerationFootprints<GenerationJob> footprints = new GenerationFootprints<>();
@@ -57,7 +58,8 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
     }
 
     public synchronized boolean isDrained() {
-        return this.activeJobs.isEmpty();
+        return this.activeJobs.isEmpty() && this.dependencyJobs.isEmpty()
+            && this.capacityQueue.isEmpty() && this.footprints.waitingCount() == 0;
     }
 
     public synchronized boolean hasSpareWorkers() {
@@ -157,6 +159,10 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
     }
 
     public synchronized void submit(GenerationJob job, CompletableFuture<?> dependency) {
+        if (this.stopping && dependency != null && !dependency.isDone()) {
+            job.cancel();
+            return;
+        }
         if (dependency == null || dependency.isDone()) {
             this.submit(job);
             return;
@@ -232,6 +238,19 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
         return this.capacityQueue.poll(this.stagePriority());
     }
 
+    public void beginShutdown() {
+        List<GenerationJob> jobsToCancel;
+        synchronized (this) {
+            this.stopping = true;
+            jobsToCancel = new ArrayList<>(this.dependencyJobs);
+            this.dependencyJobs.clear();
+            notifyAll();
+        }
+        for (GenerationJob job : jobsToCancel) {
+            job.cancel();
+        }
+    }
+
     public void cancel(Executor cancellationExecutor) {
         List<GenerationJob> jobsToCancel;
         int pendingCount;
@@ -264,6 +283,11 @@ public abstract class GenerationScheduler implements GenerationJob.Execution {
 
     public synchronized void resume() {
         this.cancelling = false;
+    }
+
+    public synchronized void start() {
+        this.stopping = false;
+        this.resume();
     }
 
     private void dispatch(GenerationJob job) {
