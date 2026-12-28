@@ -20,6 +20,7 @@ import net.fly.adrenaline.worldgen.PlacementProgramCompiler.Operation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
@@ -146,6 +147,10 @@ public final class PlacementPlan {
     }
 
     private static boolean allow(Invocation invocation, BlockPos position, int index) {
+        if (invocation.plan.modifiers[index].getClass() == BiomeFilter.class) {
+            Boolean decision = DecorationRegion.biomeDecision(invocation.context, position);
+            if (decision != null) return decision;
+        }
         return ((MixinPlacementFilterInvoker) invocation.plan.modifiers[index]).adrenaline$shouldPlace(invocation.context, invocation.random, position);
     }
 
