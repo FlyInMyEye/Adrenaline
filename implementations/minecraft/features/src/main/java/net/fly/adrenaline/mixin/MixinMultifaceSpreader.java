@@ -7,6 +7,8 @@ import java.util.Optional;
 import net.fly.adrenaline.compat.ControlsOptimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.ConfigRuntime;
+import net.fly.adrenaline.worldgen.FeatureProgramCompiler;
+import net.fly.adrenaline.worldgen.FeatureProgramPlan;
 import net.fly.adrenaline.worldgen.FeatureSpreadLoops;
 import net.fly.adrenaline.worldgen.FeatureSpreadLoops.SpreadRule;
 import net.fly.adrenaline.worldgen.FeatureSpreaderAccess;
@@ -25,6 +27,8 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class MixinMultifaceSpreader implements FeatureSpreaderAccess {
     @Shadow @Final private MultifaceSpreader.SpreadConfig config;
     @Unique private volatile SpreadRule adrenaline$spreadRule;
+    @Unique private volatile FeatureProgramPlan adrenaline$featureProgram;
+    @Unique private volatile boolean adrenaline$featureProgramAttempted;
 
     @Override
     public MultifaceSpreader.SpreadConfig adrenaline$featureConfig() { return this.config; }
@@ -47,8 +51,21 @@ public abstract class MixinMultifaceSpreader implements FeatureSpreaderAccess {
     public abstract Optional<MultifaceSpreader.SpreadPos> spreadToFace(LevelAccessor level, MultifaceSpreader.SpreadPos position, boolean mark);
 
     @WrapMethod(method = "spreadAll")
-    @ControlsOptimization(value = Optimization.FEATURE_SPREAD, local = true)
+    @ControlsOptimization(value = {Optimization.FEATURE_SPREAD, Optimization.NATIVE_FEATURE_PROGRAMS}, local = true)
     private long adrenaline$spreadAll(BlockState state, LevelAccessor level, BlockPos position, boolean mark, Operation<Long> original) {
+        if (ConfigRuntime.nativeFeatureProgramsEnabled() && FeatureProgramPlan.available(level)
+            && ((Object) this).getClass() == MultifaceSpreader.class && state.getClass() == BlockState.class) {
+            FeatureProgramPlan program = this.adrenaline$featureProgram;
+            if (!this.adrenaline$featureProgramAttempted || program != null && !program.matches(this.config)) {
+                program = FeatureProgramCompiler.compile(this.config);
+                this.adrenaline$featureProgram = program;
+                this.adrenaline$featureProgramAttempted = true;
+            }
+            if (program != null) {
+                long count = program.spread((MultifaceSpreader) (Object) this, state, level, position, mark);
+                if (count >= 0) return count;
+            }
+        }
         if (!ConfigRuntime.featureSpreadOptimizationsEnabled() || !FeatureSpreadLoops.ALL_DIRECTIONS) return original.call(state, level, position, mark);
         long count = 0;
         var directions = Direction.stream().iterator();

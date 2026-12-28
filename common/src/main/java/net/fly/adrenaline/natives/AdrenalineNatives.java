@@ -95,7 +95,8 @@ public final class AdrenalineNatives {
         CLIMATE("climate sampling", true),
         GEODE("geode filtering", true),
         ORE_BOUNDS("ore height checks", false),
-        ORE_CANDIDATES("ore candidates", false);
+        ORE_CANDIDATES("ore candidates", false),
+        FEATURE_PROGRAM("feature programs", false);
 
         private final String description;
         private final boolean requiresNoiseData;

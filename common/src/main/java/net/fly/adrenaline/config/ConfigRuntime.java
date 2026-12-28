@@ -322,6 +322,10 @@ public class ConfigRuntime {
         return get().nativeOreCandidates && AdrenalineNatives.isAvailable(Feature.ORE_CANDIDATES) && optimizationEnabled(Optimization.ORE_CANDIDATES);
     }
 
+    public static boolean nativeFeatureProgramsEnabled() {
+        return get().nativeFeaturePrograms && AdrenalineNatives.isAvailable(Feature.FEATURE_PROGRAM) && optimizationEnabled(Optimization.NATIVE_FEATURE_PROGRAMS);
+    }
+
     public static boolean oreTargetOptimizationsEnabled() {
         return get().oreTargetOptimizations && optimizationEnabled(Optimization.ORE_TARGETS);
     }

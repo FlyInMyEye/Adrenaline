@@ -193,6 +193,7 @@ public final class ConfigSettings {
         public boolean nativeGeodeFiltering = true;
         public boolean nativeOreBounds = true;
         public boolean nativeOreCandidates = true;
+        public boolean nativeFeaturePrograms = true;
         public boolean paletteResizeOptimizations = true;
         public boolean oreTargetOptimizations = true;
         public boolean featurePlacementOptimizations = true;
@@ -287,6 +288,7 @@ public final class ConfigSettings {
             this.nativeGeodeFiltering = other.nativeGeodeFiltering;
             this.nativeOreBounds = other.nativeOreBounds;
             this.nativeOreCandidates = other.nativeOreCandidates;
+            this.nativeFeaturePrograms = other.nativeFeaturePrograms;
             this.paletteResizeOptimizations = other.paletteResizeOptimizations;
             this.oreTargetOptimizations = other.oreTargetOptimizations;
             this.featurePlacementOptimizations = other.featurePlacementOptimizations;
@@ -352,6 +354,7 @@ public final class ConfigSettings {
             this.nativeGeodeFiltering = false;
             this.nativeOreBounds = false;
             this.nativeOreCandidates = false;
+            this.nativeFeaturePrograms = false;
             this.paletteResizeOptimizations = false;
             this.oreTargetOptimizations = false;
             this.featurePlacementOptimizations = false;

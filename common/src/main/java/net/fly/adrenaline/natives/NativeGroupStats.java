@@ -67,7 +67,7 @@ public final class NativeGroupStats {
         int possible = active | switch (name) {
             case "NOISE" -> bit(Feature.AQUIFER) | bit(Feature.TERRAIN) | bit(Feature.BEARDIFIER);
             case "SURFACE" -> bit(Feature.SURFACE) | bit(Feature.PERLIN) | bit(Feature.DENSITY);
-            case "FEATURES" -> bit(Feature.GEODE) | bit(Feature.ORE_BOUNDS) | bit(Feature.ORE_CANDIDATES);
+            case "FEATURES" -> bit(Feature.GEODE) | bit(Feature.ORE_BOUNDS) | bit(Feature.ORE_CANDIDATES) | bit(Feature.FEATURE_PROGRAM);
             default -> 0;
         };
         if (available != null) possible |= available.members();
@@ -114,6 +114,7 @@ public final class NativeGroupStats {
             case GEODE -> Optimization.GEODE_FILTER;
             case ORE_BOUNDS -> Optimization.ORE_BOUNDS;
             case ORE_CANDIDATES -> Optimization.ORE_CANDIDATES;
+            case FEATURE_PROGRAM -> Optimization.NATIVE_FEATURE_PROGRAMS;
             case SURFACE -> Optimization.NATIVE_SURFACE_RULES;
             case NOISE_GROUP, NOISE_BATCH, NOISE_DATA -> null;
         };
