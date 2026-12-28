@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class SectionTerrainBuffer {
 
@@ -133,7 +134,7 @@ public final class SectionTerrainBuffer {
     public int oceanFloor(int x, int z) {
         for (int y = 15; y >= 0; y--) {
             BlockState state = this.state(y << 8 | z << 4 | x);
-            if (!state.isAir() && state.getFluidState().isEmpty()) {
+            if (Heightmap.Types.OCEAN_FLOOR_WG.isOpaque().test(state)) {
                 return y;
             }
         }

@@ -3,6 +3,7 @@ package net.fly.adrenaline.worldgen;
 import java.util.Arrays;
 
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class WorldgenHeightmapTracker {
 
@@ -22,7 +23,7 @@ public final class WorldgenHeightmapTracker {
             this.worldSurfaceDone[index] = true;
             this.worldSurface[index] = y + 1;
         }
-        if (!this.oceanFloorDone[index] && state.getFluidState().isEmpty() && !state.isAir()) {
+        if (!this.oceanFloorDone[index] && Heightmap.Types.OCEAN_FLOOR_WG.isOpaque().test(state)) {
             this.oceanFloorDone[index] = true;
             this.oceanFloor[index] = y + 1;
         }
