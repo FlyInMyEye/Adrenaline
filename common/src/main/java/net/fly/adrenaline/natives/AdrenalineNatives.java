@@ -93,7 +93,9 @@ public final class AdrenalineNatives {
         BEARDIFIER("structure density", false),
         SURFACE("surface rules", false),
         CLIMATE("climate sampling", true),
-        GEODE("geode filtering", true);
+        GEODE("geode filtering", true),
+        ORE_BOUNDS("ore height checks", false),
+        ORE_CANDIDATES("ore candidates", false);
 
         private final String description;
         private final boolean requiresNoiseData;

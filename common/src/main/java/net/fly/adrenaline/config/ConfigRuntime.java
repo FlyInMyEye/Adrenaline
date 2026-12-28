@@ -1,15 +1,14 @@
 package net.fly.adrenaline.config;
 
 import net.fly.adrenaline.BuildConfig;
-import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry;
-import net.fly.adrenaline.config.ConfigSettings.AdaptiveWorkerMode;
+import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.ConfigSettings.Data;
 import net.fly.adrenaline.config.ConfigSettings.FastTerrainLoadingMode;
 import net.fly.adrenaline.config.ConfigSettings.StagePriority;
 import net.fly.adrenaline.config.ConfigSettings.StartBeforehandMode;
-import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 import net.fly.adrenaline.natives.AdrenalineNatives;
+import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 
 public class ConfigRuntime {
 
@@ -309,6 +308,14 @@ public class ConfigRuntime {
 
     public static boolean leafDistanceOptimizationsEnabled() {
         return get().leafDistanceOptimizations && optimizationEnabled(Optimization.LEAF_DISTANCE);
+    }
+
+    public static boolean nativeOreBoundsEnabled() {
+        return get().nativeOreBounds && AdrenalineNatives.isAvailable(Feature.ORE_BOUNDS) && optimizationEnabled(Optimization.ORE_BOUNDS);
+    }
+
+    public static boolean nativeOreCandidatesEnabled() {
+        return get().nativeOreCandidates && AdrenalineNatives.isAvailable(Feature.ORE_CANDIDATES) && optimizationEnabled(Optimization.ORE_CANDIDATES);
     }
 
     public static boolean oreTargetOptimizationsEnabled() {

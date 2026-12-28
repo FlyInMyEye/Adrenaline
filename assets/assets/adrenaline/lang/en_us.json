@@ -315,5 +315,9 @@
   "gui.adrenaline.config.group.ore": "Ore and materials",
   "gui.adrenaline.config.group.surface_rules": "Surface rules",
   "gui.adrenaline.config.group.surface_sampling": "Surface sampling",
-  "gui.adrenaline.config.group.storage": "Chunk storage"
+  "gui.adrenaline.config.group.storage": "Chunk storage",
+  "gui.adrenaline.config.native_ore_bounds": "Native ore height checks",
+  "tooltip.adrenaline.config.native_ore_bounds": "Checks packed heightmaps to skip ore deposits entirely above the terrain. Preserves ore placement and random number order.",
+  "gui.adrenaline.config.native_ore_candidates": "Native ore candidates",
+  "tooltip.adrenaline.config.native_ore_candidates": "Batches ore geometry in native code while preserving placement order, replacement rules and random draws."
 }

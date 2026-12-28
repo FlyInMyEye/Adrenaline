@@ -87,6 +87,8 @@
     "FAST_LEGACY_RANDOM": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinNoiseBasedChunkGeneratorRandom"], "sources": ["terrain"]}],
     "GEODE_FILTER": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinGeodeFeature"], "sources": ["noise-data", "features", "hooks"]}],
     "PALETTE_RESIZE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinPalettedContainerData"], "sources": ["features", "hooks"]}],
+    "ORE_BOUNDS": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinOreFeature"], "sources": ["features", "terrain", "hooks"]}],
+    "ORE_CANDIDATES": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinOreFeature"], "sources": ["features", "terrain", "hooks"]}],
     "ORE_TARGETS": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinOreFeature"], "sources": ["features", "hooks"]}],
     "FEATURE_PLACEMENT": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinPlacedFeature"], "sources": ["features", "hooks"]}],
     "LEAF_DISTANCE": [{"targets": ["1.20.1/all", "1.21.1/all"], "mixins": ["MixinTreeFeature"], "sources": ["features", "hooks"]}],

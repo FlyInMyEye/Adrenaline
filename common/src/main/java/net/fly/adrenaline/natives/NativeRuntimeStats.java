@@ -103,6 +103,8 @@ public final class NativeRuntimeStats {
         CLIMATE("Climate"),
         SURFACE("Surface"),
         GEODE("Geode"),
+        ORE_BOUNDS("Ore height checks"),
+        ORE_CANDIDATES("Ore candidates"),
         AIR_BOUNDS("Air bounds"),
         AQUIFER_LOCATE("Aquifer locate"),
         AQUIFER_CLASSIFY("Aquifer classify"),

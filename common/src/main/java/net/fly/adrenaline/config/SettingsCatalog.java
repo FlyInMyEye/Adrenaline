@@ -6,10 +6,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
@@ -110,6 +110,8 @@ public final class SettingsCatalog {
         settings.add(toggle("nativeGeodeFiltering", "native_geode_filtering", Group.FEATURES, false, Impact.HIGH, d -> d.nativeGeodeFiltering, (d, v) -> d.nativeGeodeFiltering = v).controlled(Optimization.GEODE_FILTER, Optimization.NATIVE_PERLIN).nativeBackend(Feature.GEODE));
         settings.add(toggle("featurePlacementOptimizations", "feature_placement_optimizations", Group.FEATURES, false, Impact.MEDIUM, d -> d.featurePlacementOptimizations, (d, v) -> d.featurePlacementOptimizations = v).controlled(Optimization.FEATURE_PLACEMENT));
         settings.add(toggle("leafDistanceOptimizations", "leaf_distance_optimizations", Group.FEATURES, false, Impact.MEDIUM, d -> d.leafDistanceOptimizations, (d, v) -> d.leafDistanceOptimizations = v).controlled(Optimization.LEAF_DISTANCE));
+        settings.add(toggle("nativeOreBounds", "native_ore_bounds", Group.FEATURES, false, Impact.MEDIUM, d -> d.nativeOreBounds, (d, v) -> d.nativeOreBounds = v).controlled(Optimization.ORE_BOUNDS).nativeBackend(Feature.ORE_BOUNDS));
+        settings.add(toggle("nativeOreCandidates", "native_ore_candidates", Group.FEATURES, false, Impact.MEDIUM, d -> d.nativeOreCandidates, (d, v) -> d.nativeOreCandidates = v).controlled(Optimization.ORE_CANDIDATES).nativeBackend(Feature.ORE_CANDIDATES));
         settings.add(toggle("oreTargetOptimizations", "ore_target_optimizations", Group.FEATURES, false, Impact.LOW, d -> d.oreTargetOptimizations, (d, v) -> d.oreTargetOptimizations = v).controlled(Optimization.ORE_TARGETS));
         settings.add(toggle("inlineGenerationTasks", "inline_generation_tasks", Group.SCHEDULING, false, Impact.MEDIUM, d -> d.inlineGenerationTasks, (d, v) -> d.inlineGenerationTasks = v).controlled(Optimization.INLINE_GENERATION_TASKS));
         if (debug) {
