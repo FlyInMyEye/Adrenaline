@@ -32,7 +32,6 @@ public final class WorldgenStageStats {
     private static final ConcurrentHashMap<StageKey, SchedulingState> STAGE_SCHEDULING = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Long, ChunkScheduling> CHUNK_SCHEDULING = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Long, AtomicLong> LAST_STAGE_FINISH_NANOS = new ConcurrentHashMap<>();
-    private static final AtomicLong REFERENCE_AVERAGE_NANOS = new AtomicLong();
     private static final AtomicLong SCHEDULING_AVERAGE_NANOS = new AtomicLong();
     private static final AtomicLong WAITING_AVERAGE_NANOS = new AtomicLong();
     private static final WaitingReason[] WAITING_REASONS = WaitingReason.values();
@@ -73,7 +72,7 @@ public final class WorldgenStageStats {
         STAGE_SCHEDULING.clear();
         CHUNK_SCHEDULING.clear();
         LAST_STAGE_FINISH_NANOS.clear();
-        REFERENCE_AVERAGE_NANOS.set(0L);
+        WorldgenOtherStats.reset();
         SCHEDULING_AVERAGE_NANOS.set(0L);
         WAITING_AVERAGE_NANOS.set(0L);
         for (int i = 0; i < WAITING_REASONS.length; i++) {
@@ -175,10 +174,7 @@ public final class WorldgenStageStats {
             }
         }
         if (status == ChunkStatus.BIOMES) {
-            long referenceNanos = WorldgenReference.measure();
-            if (referenceNanos != 0L && EPOCH.get() == epoch) {
-                updateAverage(REFERENCE_AVERAGE_NANOS, referenceNanos);
-            }
+            WorldgenReference.measure();
             now = System.nanoTime();
         }
         return new StageProfile(now, epoch, new StageTimer(NATIVE_GROUPS.get(status.getIndex())));
@@ -246,7 +242,7 @@ public final class WorldgenStageStats {
             if (nativeNanos != 0L || NATIVE_AVERAGE_NANOS.get(index) != 0L) {
                 NATIVE_AVERAGE_NANOS.accumulateAndGet(index, nativeNanos, (current, sample) -> (current * 99L + sample) / 100L);
             }
-            updateAverage(AVERAGE_NANOS, index, finishedNanos - profile.startedNanos());
+            updateAverage(AVERAGE_NANOS, index, Math.max(0L, finishedNanos - profile.startedNanos() - profile.nativeTimer().excludedNanos()));
         }
         LAST_STAGE_FINISH_NANOS.computeIfAbsent(pos.toLong(), ignored -> new AtomicLong()).accumulateAndGet(finishedNanos, Math::max);
         if (status == ChunkStatus.FULL) {
@@ -279,7 +275,6 @@ public final class WorldgenStageStats {
         Collections.reverse(timings);
         StageTiming scheduling = timings.remove(timings.size() - 1);
         timings.add(0, scheduling);
-        timings.add(1, new StageTiming("REFERENCE", REFERENCE_AVERAGE_NANOS.get()));
         int noiseIndex = -1;
         for (int i = 0; i < timings.size(); i++) {
             if ("NOISE".equals(timings.get(i).name())) {
@@ -295,6 +290,10 @@ public final class WorldgenStageStats {
             }
             timings.addAll(noiseIndex + 1, noiseTimings);
         }
+        WorldgenOtherStats.Snapshot other = WorldgenOtherStats.snapshot();
+        timings.add(new StageTiming("OTHER", other.totalNanos()));
+        timings.add(new StageTiming("  REFERENCE", other.referenceNanos()));
+        timings.add(new StageTiming("  BLENDING", other.blendingNanos()));
         timings.add(new StageTiming("WAITING", WAITING_AVERAGE_NANOS.get()));
         for (WaitingReason reason : WAITING_REASONS) {
             timings.add(new StageTiming("  " + reason.displayName, WAITING_REASON_AVERAGE_NANOS.get(reason.ordinal())));

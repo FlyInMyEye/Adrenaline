@@ -71,6 +71,20 @@ public final class NativeRuntimeStats {
         return timer == null ? task : () -> timer.run(task);
     }
 
+    public static StageTimer suspendStage() {
+        if (!BuildConfig.DEBUG) return null;
+        WorkerSamples worker = WORKER_SAMPLES.get();
+        StageTimer previous = worker.timer;
+        worker.timer = null;
+        return previous;
+    }
+
+    public static void resumeStage(StageTimer previous, long excludedNanos) {
+        if (!BuildConfig.DEBUG) return;
+        WORKER_SAMPLES.get().timer = previous;
+        if (previous != null) previous.excludedNanos.addAndGet(excludedNanos);
+    }
+
     public static String summary() {
         if (!BuildConfig.DEBUG) {
             return "Native runtime stats are only available in debug builds.";
@@ -131,6 +145,7 @@ public final class NativeRuntimeStats {
 
     public static final class StageTimer {
         private final AtomicLong sampledNanos = new AtomicLong();
+        private final AtomicLong excludedNanos = new AtomicLong();
         private final NativeGroupStats groups;
 
         public StageTimer(NativeGroupStats groups) {
@@ -160,6 +175,10 @@ public final class NativeRuntimeStats {
 
         public long estimatedNanos() {
             return sampledNanos.get();
+        }
+
+        public long excludedNanos() {
+            return excludedNanos.get();
         }
     }
 
