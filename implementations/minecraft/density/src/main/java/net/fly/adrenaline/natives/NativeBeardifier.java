@@ -5,11 +5,13 @@ import java.nio.ByteOrder;
 import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
 import net.fly.adrenaline.natives.AdrenalineNatives.Feature;
 import net.fly.adrenaline.worldgen.AdrenalineCellGridAccess;
+import net.fly.adrenaline.worldgen.SurfaceRuleHooks;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
+import org.objectweb.asm.Type;
 
 public final class NativeBeardifier {
 
@@ -19,6 +21,8 @@ public final class NativeBeardifier {
     private static final int ENCAPSULATE = 3;
     private static final int JUNCTION = 4;
     private static final int PIECE_BYTES = 7 * Integer.BYTES;
+    private static final boolean EVALUATION_HOOKS = evaluationHooks(Beardifier.class);
+    private static final boolean MATH_HOOKS = evaluationHooks(Mth.class);
 
     private final ByteBuffer pieces;
     private final ByteBuffer kernel;
@@ -26,6 +30,18 @@ public final class NativeBeardifier {
     private NativeBeardifier(ByteBuffer pieces, ByteBuffer kernel) {
         this.pieces = pieces;
         this.kernel = kernel;
+    }
+
+    public static boolean hasEvaluationHooks() {
+        return EVALUATION_HOOKS || MATH_HOOKS;
+    }
+
+    private static boolean evaluationHooks(Class<?> type) {
+        for (var method : type.getDeclaredMethods()) {
+            if (method.getReturnType() == double.class && SurfaceRuleHooks.hooked(type,
+                method.getName() + Type.getMethodDescriptor(method))) return true;
+        }
+        return false;
     }
 
     public static ByteBuffer kernel(float[] values) {
@@ -37,7 +53,7 @@ public final class NativeBeardifier {
 
     public static NativeBeardifier create(Beardifier.Rigid[] pieces, JigsawJunction[] junctions, TerrainAdjustment encapsulate, ByteBuffer kernel) {
         if (kernel == null || !AdrenalineNatives.isAvailable(Feature.BEARDIFIER)
-            || SurfacePipelineCompatibility.hasForeignHooks(Mth.class)
+            || MATH_HOOKS
             || SurfacePipelineCompatibility.hasForeignHooks(BoundingBox.class)
             || SurfacePipelineCompatibility.hasForeignHooks(JigsawJunction.class)) return null;
         long bytes = ((long) pieces.length + junctions.length) * PIECE_BYTES;

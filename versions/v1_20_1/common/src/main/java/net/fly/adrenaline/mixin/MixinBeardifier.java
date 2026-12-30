@@ -4,7 +4,6 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import java.nio.ByteBuffer;
 import net.fly.adrenaline.compat.ControlsOptimization;
-import net.fly.adrenaline.compat.SurfacePipelineCompatibility;
 import net.fly.adrenaline.compat.OptimizationTakeoverRegistry.Optimization;
 import net.fly.adrenaline.config.AdrenalineConfig;
 import net.fly.adrenaline.natives.NativeBeardifier;
@@ -39,7 +38,7 @@ public abstract class MixinBeardifier implements AdrenalineCompiledBeardifierAcc
     @Override
     public NativeBeardifier adrenaline$nativeBeardifier() {
         if (((Object) this).getClass() != Beardifier.class || !AdrenalineConfig.beardifierOptimizationsEnabled()
-            || SurfacePipelineCompatibility.hasForeignHooks(Beardifier.class)) return null;
+            || NativeBeardifier.hasEvaluationHooks()) return null;
         if (!this.adrenaline$nativeInitialized) {
             this.adrenaline$initCaches();
             this.adrenaline$nativeBeardifier = NativeBeardifier.create(this.adrenaline$pieces, this.adrenaline$junctions,
@@ -134,7 +133,7 @@ public abstract class MixinBeardifier implements AdrenalineCompiledBeardifierAcc
     @Override
     public boolean adrenaline$isZeroInBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
         if (((Object) this).getClass() != Beardifier.class || !AdrenalineConfig.beardifierOptimizationsEnabled()
-            || SurfacePipelineCompatibility.hasForeignHooks(Beardifier.class)
+            || NativeBeardifier.hasEvaluationHooks()
             || minX < -0x10000000 || minY < -0x10000000 || minZ < -0x10000000
             || maxX > 0x10000000 || maxY > 0x10000000 || maxZ > 0x10000000
             || minX > maxX || minY > maxY || minZ > maxZ) return false;
@@ -171,6 +170,7 @@ public abstract class MixinBeardifier implements AdrenalineCompiledBeardifierAcc
 
     @Override
     public long adrenaline$firstClearY() {
+        if (NativeBeardifier.hasEvaluationHooks()) return Long.MAX_VALUE;
         this.adrenaline$initCaches();
         long firstClearY = Long.MIN_VALUE;
         for (Beardifier.Rigid piece : this.adrenaline$pieces) {
@@ -194,6 +194,7 @@ public abstract class MixinBeardifier implements AdrenalineCompiledBeardifierAcc
 
     @Override
     public boolean adrenaline$isEmpty() {
+        if (NativeBeardifier.hasEvaluationHooks()) return false;
         this.adrenaline$initCaches();
         return this.adrenaline$pieces.length == 0 && this.adrenaline$junctions.length == 0;
     }
